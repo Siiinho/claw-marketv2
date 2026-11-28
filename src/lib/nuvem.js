@@ -39,7 +39,7 @@ export const enderecoDoNome = (nome) => String(nome || '').normalize('NFD').repl
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
 const RESERVADOS = new Set(['encarte', 'encarte-lista', 'folhear', 'whatsapp', 'login', 'm', 'produtos', 'ofertas', 'precificacao',
   'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'api', 'admin',
-  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca'])
+  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio'])
 export const enderecoValido = (e) => SLUG.test(e || '') && !RESERVADOS.has(e)
 // O endereço está livre? (null = não deu para conferir agora)
 export async function enderecoLivre(e) {

@@ -25,6 +25,7 @@ const Mercado = lazy(() => import('./pages/Mercado'))
 const Visitas = lazy(() => import('./pages/Visitas'))
 const Manual = lazy(() => import('./pages/Manual'))
 const Conheca = lazy(() => import('./pages/Conheca'))
+const Anuncio = lazy(() => import('./pages/Anuncio'))
 const JornalPapel = lazy(() => import('./pages/FolhearEncarte'))
 const WhatsappOfertas = lazy(() => import('./pages/WhatsappOfertas'))
 
@@ -37,7 +38,7 @@ function Carregando() {
 }
 
 // Abre direto no jornal (sem a abertura do app): #/encarte, #/whatsapp, #/m/x/... e #/<endereço do mercado>
-const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista'])
+const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista'])
 function ehSiteDoCliente(hash) {
   const primeiro = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0]
   return !TELAS_DO_APP.has(primeiro)
@@ -117,6 +118,8 @@ export default function App() {
           <Route path="/m/:mercado/whatsapp" element={<DoMercado><WhatsappOfertas /></DoMercado>} />
           {/* público: vídeo para quem ainda não conhece o ClawMarket */}
           <Route path="/conheca" element={<Conheca />} />
+          <Route path="/anuncio" element={<Anuncio />} />
+          <Route path="/anuncio/:angulo" element={<Anuncio />} />
           <Route path="/login" element={carregandoSessao ? <Carregando /> : usuario ? <Navigate to="/" replace /> : <Login />} />
           <Route element={<Protegida><Layout /></Protegida>}>
             <Route index element={<Dashboard />} />
