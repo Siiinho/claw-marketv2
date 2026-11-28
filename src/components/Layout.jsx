@@ -18,6 +18,7 @@ const SUBTITULOS = {
   usuarios: 'Equipe e permissões',
   config: 'Estabelecimento e automação',
   mercado: 'Logo, lojas, pagamentos e o modelo do encarte',
+  manual: 'Como usar o ClawMarket, tela por tela',
   visitas: 'Quantas pessoas abriram o jornal hoje',
 }
 

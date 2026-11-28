@@ -67,6 +67,23 @@ export default function Dashboard() {
       {/* espera a nuvem chegar: sem isso o guia piscava "0 de 5" e marcar um passo podia se perder */}
       {nuvemStatus !== 'conectando' && mostraPrimeiroAcesso(usuario, config) && <PrimeiroAcesso />}
 
+      {/* manual do usuário: sempre à mão, em destaque */}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <button type="button" onClick={() => navigate('/manual')}
+          className="group flex w-full items-center gap-4 rounded-2xl border-2 border-offer bg-[#fff8db] p-4 text-left shadow-[0_2px_0_rgba(8,43,79,.12)] hover:border-navy">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-offer text-navy"><Icon name="BookOpen" size={26} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-navy">Manual do usuário</span>
+            <span className="block text-sm text-ink">Passo a passo de cada tela, com fotos. Comece por aqui.</span>
+          </span>
+          <Icon name="ArrowRight" size={22} className="shrink-0 text-navy transition-transform duration-200 group-hover:translate-x-1" />
+        </button>
+        <button type="button" onClick={() => navigate('/conheca')}
+          className="flex items-center justify-center gap-2 rounded-2xl bg-navy px-5 py-4 font-bold text-white hover:bg-navy/90">
+          <Icon name="PlayCircle" size={22} /> Vídeo do ClawMarket
+        </button>
+      </div>
+
       {/* as duas ferramentas, cada uma com a sua função */}
       <div className="grid gap-3 md:grid-cols-2">
         {pode('jornal') && (

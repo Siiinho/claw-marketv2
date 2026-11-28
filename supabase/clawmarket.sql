@@ -158,3 +158,5 @@ grant execute on function public.cm_registrar_visita(text, boolean) to anon, aut
 
 -- 27/11/2026: migração multi_mercado_endereco: endereço exclusivo escolhido no cadastro (mercado_endereco),
 -- cm_endereco_livre(endereco) para o login conferir, nomes reservados (telas do app).
+
+-- 28/11/2026: migração multi_mercado_reservados_manual: 'manual' e 'conheca' reservados.

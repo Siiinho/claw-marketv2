@@ -14,7 +14,7 @@ const DESTAQUES = [
 export default function Login() {
   const { login, registrar, toast } = useStore()
   const navigate = useNavigate()
-  const [modo, setModo] = useState('entrar') // entrar | mercado | equipe
+  const [modo, setModo] = useState(() => (typeof window !== 'undefined' && /[?&]novo=1/.test(window.location.hash) ? 'mercado' : 'entrar')) // entrar | mercado | equipe
   const [mercadoNome, setMercadoNome] = useState('')
   const [convite, setConvite] = useState('')
   // endereço exclusivo do jornal, sai do nome do mercado (dá para trocar)
