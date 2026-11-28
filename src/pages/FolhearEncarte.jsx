@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/ui'
 import { SETORES, MERCADO_ENCARTE, formatBRL, noMercadoEncarte, dataISOmaisDias, plural, paraNumero } from '../lib/utils'
 import { carregarEncartePublicado, assinarEncarte } from '../lib/encartePublico'
@@ -21,15 +21,17 @@ const LAYOUTS_VALIDOS = ['jornal', 'ancorado', 'grade', 'destaque']
 
 // Som curto de papel virando (ruído filtrado), só depois de um toque.
 let audio = null
+let ruido = null // o ruído é gerado uma vez só e reaproveitado a cada virada
 function somDePapel() {
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     audio = audio || new (window.AudioContext || window.webkitAudioContext)()
-    const dur = 0.3
-    const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate)
-    const d = buf.getChannelData(0)
-    for (let i = 0; i < d.length; i++) { const t = i / d.length; d[i] = (Math.random() * 2 - 1) * (1 - t) ** 2 }
-    const src = audio.createBufferSource(); src.buffer = buf
+    if (!ruido) {
+      ruido = audio.createBuffer(1, Math.round(audio.sampleRate * 0.3), audio.sampleRate)
+      const d = ruido.getChannelData(0)
+      for (let i = 0; i < d.length; i++) { const t = i / d.length; d[i] = (Math.random() * 2 - 1) * (1 - t) ** 2 }
+    }
+    const src = audio.createBufferSource(); src.buffer = ruido
     const f = audio.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.7
     const g = audio.createGain(); g.gain.value = 0.16
     src.connect(f); f.connect(g); g.connect(audio.destination); src.start()
@@ -45,6 +47,64 @@ function Folha({ children, k, largura, altura, lado = 'direita' }) {
       <div className="pointer-events-none absolute inset-y-0 w-8" style={lado === 'esquerda' ? { right: 0, background: 'linear-gradient(to left, rgba(0,0,0,.28), transparent)' } : { left: 0, background: 'linear-gradient(to right, rgba(0,0,0,.28), transparent)' }} />
     </div>
   )
+}
+
+// A página pronta, guardada: virar a folha, anotar um produto ou abrir a prévia não redesenha o jornal.
+const PaginaFolha = memo(function PaginaFolha({ k, largura, altura, lado, ...props }) {
+  return <Folha k={k} largura={largura} altura={altura} lado={lado}><PaginaEncarte {...props} /></Folha>
+})
+
+// ---- a virada da folha: só transform e opacity, fora do React ----
+// Curva cubic-bezier resolvida por bisseção, para amostrar a animação em quadros-chave.
+function curvaBezier(x1, y1, x2, y2) {
+  const b = (s, a, c) => 3 * a * s * (1 - s) ** 2 + 3 * c * s * s * (1 - s) + s ** 3
+  return (t) => {
+    let lo = 0, hi = 1, s = t
+    for (let i = 0; i < 18; i++) { s = (lo + hi) / 2; if (b(s, x1, x2) < t) lo = s; else hi = s }
+    return b(s, y1, y2)
+  }
+}
+const EASE_FOLHA = curvaBezier(0.3, 0.7, 0.25, 1)
+const DURACAO_FOLHA = 560
+const luzDoAngulo = (ang) => Math.abs(Math.sin((ang / 180) * Math.PI))
+// Pinta a folha num ângulo: gira a folha e acende as sombras (opacidade, sem repintar gradiente).
+function pintarFolha(alvos, ang) {
+  alvos.folha.style.transform = `rotateY(${ang}deg)`
+  const luz = String(luzDoAngulo(ang))
+  for (const el of alvos.luzes) el.style.opacity = luz
+}
+// Anima de um ângulo a outro. Com Web Animations a virada roda no compositor do celular e não trava
+// quando o JavaScript está ocupado (carregando foto, por exemplo).
+function animarFolha(alvos, de, para, aoFim) {
+  const dur = Math.round(DURACAO_FOLHA * Math.max(0.35, Math.abs(para - de) / 180))
+  if (!alvos.folha.animate) {
+    let t0 = null, id = 0
+    const passo = (t) => {
+      t0 = t0 ?? t
+      const x = Math.min(1, (t - t0) / dur)
+      pintarFolha(alvos, de + (para - de) * EASE_FOLHA(x))
+      if (x < 1) id = requestAnimationFrame(passo); else aoFim()
+    }
+    id = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(id)
+  }
+  const N = 14
+  const giro = [], luz = []
+  for (let i = 0; i <= N; i++) {
+    const ang = de + (para - de) * EASE_FOLHA(i / N)
+    giro.push({ transform: `rotateY(${ang}deg)` })
+    luz.push({ opacity: luzDoAngulo(ang) })
+  }
+  const opcoes = { duration: dur, fill: 'forwards' }
+  const anims = [alvos.folha.animate(giro, opcoes), ...alvos.luzes.map((el) => el.animate(luz, opcoes))]
+  let acabou = false
+  anims[0].onfinish = () => {
+    acabou = true
+    pintarFolha(alvos, para)
+    anims.forEach((a) => a.cancel())
+    aoFim()
+  }
+  return () => { if (!acabou) anims.forEach((a) => a.cancel()) }
 }
 
 // ---------- setor desativado pela loja ----------
@@ -223,8 +283,8 @@ export default function FolhearEncarte() {
       .map((p) => (noMercadoEncarte(p, hoje) ? p : { ...p, encarteMercadoDia: null }))
   }, [encarte, hoje])
   const pausadosSet = useMemo(() => new Set(encarte?.pausados || []), [encarte])
-  const doDia = todos.filter((p) => p.encarteMercadoDia && encarte?.mostrarMercado !== false)
-  const daSemana = todos.filter((p) => !p.soMercado)
+  const doDia = useMemo(() => todos.filter((p) => p.encarteMercadoDia && encarte?.mostrarMercado !== false), [todos, encarte])
+  const daSemana = useMemo(() => todos.filter((p) => !p.soMercado), [todos])
   const abas = [
     ...(doDia.length ? [{ id: MERCADO_ENCARTE.id, nome: 'Ofertas de hoje', n: doDia.length }] : []),
     ...(encarte?.mostrarGeral !== false && daSemana.length ? [{ id: 'todas', nome: 'Todas', n: daSemana.length }] : []),
@@ -243,18 +303,18 @@ export default function FolhearEncarte() {
   }
   const semOfertas = Boolean(encarte) && !abas.length
   const emAjuste = semOfertas || abas.find((a) => a.id === aba)?.ajuste || (!abas.some((a) => !a.ajuste) && pausadosSet.size > 0)
-  const itens = ehHoje ? doDia : aba === 'todas' ? daSemana : daSemana.filter((p) => p.setor === aba)
+  const itens = useMemo(() => (ehHoje ? doDia : aba === 'todas' ? daSemana : daSemana.filter((p) => p.setor === aba)), [ehHoje, doDia, daSemana, aba])
   const layoutProprio = encarte?.layoutsSetor?.[aba]
   const layout = LAYOUTS_VALIDOS.includes(layoutProprio) ? layoutProprio : ehHoje ? 'jornal' : LAYOUTS_VALIDOS.includes(encarte?.layout) ? encarte.layout : 'grade'
   const temaGeral = temaCampanhaById(encarte?.tema)
   const tema = aba && aba !== 'todas'
     ? temaCampanhaById(encarte?.temasSetor?.[aba] || (encarte?.temasV === 2 ? encarte?.tema : temasDoSetor(aba)[0]?.id) || encarte?.tema)
     : temaGeral
-  const periodoDaAba = (() => {
+  const periodoDaAba = useMemo(() => {
     if (ehHoje) { const dias = doDia.map((p) => p.encarteMercadoDia).sort(); return { periodoDe: dias[0], periodoAte: dias[dias.length - 1] } }
     const p = encarte?.periodosSetor?.[aba]
     return p?.de ? { periodoDe: p.de, periodoAte: p.ate || p.de } : { periodoDe: encarte?.periodoDe, periodoAte: encarte?.periodoAte }
-  })()
+  }, [ehHoje, doDia, encarte, aba])
   const paginas = useMemo(() => paginarEncarte(itens, layout), [itens, layout])
   const tamanho = tamanhoPagina(layout)
   const n = paginas.length
@@ -319,47 +379,52 @@ export default function FolhearEncarte() {
   }, [duplo])
 
   const reduzido = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const [giro, setGiro] = useState(null) // { folha, angulo (0 deitada, -180 virada), animando, volta }
+  // giro: { folha, volta } enquanto o dedo arrasta; com { de, para } a folha anima até o fim.
+  // O ângulo nunca passa pelo React: as folhas ficam montadas e só o transform muda.
+  const [giro, setGiro] = useState(null)
   const arrasto = useRef(null)
+  const folhasRef = useRef(new Map())
+  const alvosDe = (f) => {
+    const folha = folhasRef.current.get(f)
+    if (!folha) return null
+    const luzes = [...folha.querySelectorAll(':scope > div > [data-luz="folha"]')]
+    const debaixo = folhasRef.current.get(f + 1)?.querySelector(':scope > div > [data-luz="base"]')
+    if (debaixo) luzes.push(debaixo)
+    return { folha, luzes }
+  }
   // no PC dá para virar a última folha (o verso dela fica aberto à esquerda)
   const podeIr = duplo ? virada < nFolhas && frente(virada) + 1 < n : virada < nFolhas - 1
   const podeVoltar = virada > 0
-  const terminar = useCallback((destino) => {
-    setGiro((g) => {
-      if (!g) return g
-      if (reduzido) { setVirada(destino === -180 ? g.folha + 1 : g.folha); return null }
-      return { ...g, angulo: destino, animando: true }
-    })
-  }, [reduzido])
   const ir = useCallback(() => {
     if (!podeIr || giro) return
     somDePapel()
     if (reduzido) { setVirada((v) => v + 1); return }
-    setGiro({ folha: virada, angulo: 0, animando: false })
-    requestAnimationFrame(() => requestAnimationFrame(() => setGiro((g) => g && { ...g, angulo: -180, animando: true })))
+    setGiro({ folha: virada, de: 0, para: -180 })
   }, [podeIr, giro, virada, reduzido])
   const voltar = useCallback(() => {
     if (!podeVoltar || giro) return
     somDePapel()
     if (reduzido) { setVirada((v) => v - 1); return }
-    setGiro({ folha: virada - 1, angulo: -180, animando: false, volta: true })
-    requestAnimationFrame(() => requestAnimationFrame(() => setGiro((g) => g && { ...g, angulo: 0, animando: true })))
+    setGiro({ folha: virada - 1, volta: true, de: -180, para: 0 })
   }, [podeVoltar, giro, virada, reduzido])
-  const fimDaAnimacao = (e) => {
-    if (e.target !== e.currentTarget || !giro?.animando) return
-    setVirada(giro.angulo === -180 ? giro.folha + 1 : giro.folha)
-    setGiro(null)
-  }
+  useLayoutEffect(() => {
+    if (!giro || giro.para === undefined) return undefined
+    const fim = () => { setVirada(giro.para === -180 ? giro.folha + 1 : giro.folha); setGiro(null) }
+    const alvos = alvosDe(giro.folha)
+    if (!alvos || reduzido) { if (alvos) pintarFolha(alvos, giro.para); fim(); return undefined }
+    return animarFolha(alvos, giro.de, giro.para, fim)
+  }, [giro]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const tecla = (e) => { if (e.key === 'ArrowRight') ir(); else if (e.key === 'ArrowLeft') voltar() }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [ir, voltar])
 
-  // arrastar: a folha segue o dedo; soltar depois de um terço termina a virada
+  // arrastar: a folha segue o dedo (um transform por quadro); soltar depois de um terço termina a virada
   const aoTocar = (e) => {
-    if (giro?.animando) return
-    arrasto.current = { x0: e.clientX, caixa: palcoRef.current.getBoundingClientRect(), ativo: false, id: e.pointerId }
+    if (giro) return
+    if (!vizinhas) setVizinhas(true)
+    arrasto.current = { x0: e.clientX, caixa: palcoRef.current.getBoundingClientRect(), ativo: false, id: e.pointerId, quadro: 0 }
   }
   const aoMover = (e) => {
     const a = arrasto.current
@@ -370,14 +435,18 @@ export default function FolhearEncarte() {
       if (dx < 0 && podeIr) a.sentido = 'ir'
       else if (dx > 0 && podeVoltar) a.sentido = 'voltar'
       else { arrasto.current = null; return }
+      a.folha = a.sentido === 'ir' ? virada : virada - 1
+      a.alvos = alvosDe(a.folha)
+      if (!a.alvos) { arrasto.current = null; return }
       a.ativo = true
       somDePapel()
+      setGiro({ folha: a.folha, volta: a.sentido === 'voltar' })
       try { palcoRef.current.setPointerCapture(e.pointerId) } catch (_) { /* segue sem captura */ }
     }
     a.p = Math.max(0, Math.min(1, Math.abs(dx) / (W * (duplo ? 1.6 : 1.1))))
-    setGiro(a.sentido === 'ir'
-      ? { folha: virada, angulo: -180 * a.p, animando: false }
-      : { folha: virada - 1, angulo: -180 + 180 * a.p, animando: false, volta: true })
+    a.ang = a.sentido === 'ir' ? -180 * a.p : -180 + 180 * a.p
+    // vários eventos de toque no mesmo quadro viram uma pintura só
+    if (!a.quadro) a.quadro = requestAnimationFrame(() => { a.quadro = 0; pintarFolha(a.alvos, a.ang) })
   }
   const aoSoltar = (e) => {
     const a = arrasto.current
@@ -391,27 +460,44 @@ export default function FolhearEncarte() {
       }
       return
     }
+    if (a.quadro) cancelAnimationFrame(a.quadro)
     // o fim do arrasto não pode virar um toque no produto
     const bloquear = (ev) => { ev.stopPropagation(); ev.preventDefault() }
     window.addEventListener('click', bloquear, { capture: true, once: true })
     setTimeout(() => window.removeEventListener('click', bloquear, { capture: true }), 60)
     const passou = a.p > 0.33
-    if (a.sentido === 'ir') terminar(passou ? -180 : 0)
-    else terminar(passou ? 0 : -180)
+    const para = a.sentido === 'ir' ? (passou ? -180 : 0) : (passou ? 0 : -180)
+    setGiro({ folha: a.folha, volta: a.sentido === 'voltar', de: a.ang, para })
   }
 
+  // As folhas vizinhas já ficam montadas embaixo, prontas para virar sem travar no começo.
+  // Elas entram um instante depois da página aberta, para não pesar na troca de setor.
+  const [vizinhas, setVizinhas] = useState(false)
+  useEffect(() => {
+    setVizinhas(false)
+    const ocioso = window.requestIdleCallback || ((fn) => setTimeout(fn, 120))
+    const cancelar = window.cancelIdleCallback || clearTimeout
+    const id = ocioso(() => setVizinhas(true), { timeout: 400 })
+    return () => cancelar(id)
+  }, [aba, layout])
+
   const encarteDaPagina = encarte ? periodoDaAba : null
+  const fundoDoTema = encarte?.fundos?.[tema.id] || (tema.id === encarte?.tema ? encarte?.fundo : null) || null
   const pagina = (i, lado) => (i === null || i === undefined || i < 0 || i >= n ? null : (
-    <Folha k={k} largura={tamanho.largura} altura={tamanho.altura} lado={lado}>
-      <PaginaEncarte tema={tema} pagina={paginas[i]} encarte={encarteDaPagina} loja={loja} layout={layout} numero={i + 1} total={n} onAbrir={tocarProduto} escalaLogo={encarte?.escalaLogo} fundo={encarte?.fundos?.[tema.id] || (tema.id === encarte?.tema ? encarte?.fundo : null) || null} />
-    </Folha>
+    <PaginaFolha k={k} largura={tamanho.largura} altura={tamanho.altura} lado={lado} tema={tema} pagina={paginas[i]} encarte={encarteDaPagina} loja={loja} layout={layout} numero={i + 1} total={n} onAbrir={tocarProduto} escalaLogo={encarte?.escalaLogo} fundo={fundoDoTema} />
   ))
   const paginaDireita = (f) => (f < nFolhas && frente(f) < n ? frente(f) : null)
   const paginaEsquerda = (f) => (duplo && f > 0 ? verso(f - 1) : null)
   const g = giro
   const baseDireita = g ? (g.volta ? paginaDireita(virada) : paginaDireita(virada + 1)) : paginaDireita(virada)
   const baseEsquerda = g ? (g.volta ? paginaEsquerda(virada - 1) : paginaEsquerda(virada)) : paginaEsquerda(virada)
-  const sombra = g ? Math.sin((Math.abs(g.angulo) / 180) * Math.PI) : 0
+  // folhas montadas: a aberta, a de baixo (para ir) e a(s) já virada(s) (para voltar)
+  const janela = []
+  const mostrarVizinhas = vizinhas || Boolean(g)
+  for (let f = Math.max(0, virada - (duplo ? 2 : 1)); f <= Math.min(nFolhas - 1, virada + 1); f++) {
+    if (mostrarVizinhas || f === virada || (duplo && f === virada - 1)) janela.push(f)
+  }
+  const LUZ = 'pointer-events-none absolute inset-0'
   const numeroAtual = duplo ? (virada === 0 ? 1 : Math.min(n, 2 * virada)) : virada + 1
   const doisAbertos = duplo && virada > 0 && numeroAtual < n
   // jornal fechado (só a capa) ou no fim (só a última): centraliza a página que está aberta
@@ -477,42 +563,52 @@ export default function FolhearEncarte() {
             ) : (
             <div
               ref={palcoRef}
+              key={duplo ? 'pc' : 'celular'}
               onPointerDownCapture={(e) => { toque.current = { x: e.clientX, y: e.clientY } }}
               onPointerDown={aoTocar}
               onPointerMove={aoMover}
               onPointerUp={aoSoltar}
               onPointerCancel={aoSoltar}
               className="relative touch-pan-y"
-              style={{ width: duplo ? W * 2 : W, height: H, perspective: `${W * 3}px`, filter: 'drop-shadow(0 14px 24px rgba(0,0,0,.5))', transform: soDireita ? `translateX(${-W / 2}px)` : soEsquerda ? `translateX(${W / 2}px)` : 'none', transition: 'transform .45s ease' }}
+              style={{ width: duplo ? W * 2 : W, height: H, transform: soDireita ? `translateX(${-W / 2}px)` : soEsquerda ? `translateX(${W / 2}px)` : 'none', transition: 'transform .45s ease' }}
               aria-roledescription="jornal"
               aria-label={`Jornal de ofertas, página ${numeroAtual} de ${n}`}
             >
-              {duplo && baseEsquerda !== null && <div className="absolute inset-y-0 left-0" style={{ width: W }}>{pagina(baseEsquerda, 'esquerda')}</div>}
-              {baseDireita !== null && (
-                <div className="absolute inset-y-0" style={{ left: duplo ? W : 0, width: W }}>
-                  {pagina(baseDireita)}
-                  {g && <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to right, rgba(0,0,0,${0.4 * sombra}), transparent 60%)` }} />}
-                </div>
-              )}
-              {g && (
-                <div onTransitionEnd={fimDaAnimacao} className="absolute inset-y-0"
-                  style={{ left: duplo ? W : 0, width: W, transformStyle: 'preserve-3d', transformOrigin: 'left center', transform: `rotateY(${g.angulo}deg)`, transition: g.animando ? 'transform 560ms cubic-bezier(.3,.7,.25,1)' : 'none', zIndex: 5 }}>
-                  <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-                    {pagina(frente(g.folha))}
-                    <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to left, rgba(255,255,255,${0.22 * sombra}), rgba(0,0,0,${0.32 * sombra}))` }} />
+              {/* sombra do jornal na mesa: box-shadow parado embaixo das folhas (o drop-shadow repintava a cada quadro) */}
+              {duplo && baseEsquerda !== null && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 shadow-[0_14px_26px_rgba(0,0,0,.5)]" style={{ width: W }} />}
+              {baseDireita !== null && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 shadow-[0_14px_26px_rgba(0,0,0,.5)]" style={{ left: duplo ? W : 0, width: W }} />}
+              {/* as folhas ficam numa camada própria, abaixo das setas e etiquetas */}
+              <div className="absolute inset-0" style={{ zIndex: 0, perspective: `${W * 3}px` }}>
+              {janela.map((f) => {
+                const virou = f < virada
+                const girando = g?.folha === f
+                // no celular a folha já virada sai de cena (ela ficaria fora do jornal, à esquerda)
+                const oculta = !duplo && virou && !girando
+                const temVerso = duplo ? verso(f) < n : f >= virada - 1 && f <= virada
+                return (
+                  <div key={f} ref={(el) => { if (el) folhasRef.current.set(f, el); else folhasRef.current.delete(f) }} className="absolute inset-y-0"
+                    style={{ left: duplo ? W : 0, width: W, transformStyle: 'preserve-3d', transformOrigin: 'left center', transform: `rotateY(${virou ? -180 : 0}deg)`, zIndex: girando && duplo ? 2000 : virou ? 500 + f : 500 - f, visibility: oculta ? 'hidden' : undefined, willChange: 'transform' }}>
+                    <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+                      {pagina(frente(f))}
+                      <div data-luz="base" className={LUZ} style={{ opacity: 0, background: 'linear-gradient(to right, rgba(0,0,0,.4), transparent 60%)' }} />
+                      <div data-luz="folha" className={LUZ} style={{ opacity: 0, background: 'linear-gradient(to left, rgba(255,255,255,.22), rgba(0,0,0,.32))' }} />
+                    </div>
+                    {temVerso && (
+                      <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                        {duplo
+                          ? pagina(verso(f), 'esquerda')
+                          : <div className="absolute inset-0 bg-[#f4f1ea]"><div className="absolute inset-0 opacity-[.13]" style={{ transform: 'scaleX(-1)' }}>{pagina(frente(f))}</div></div>}
+                        <div data-luz="folha" className={LUZ} style={{ opacity: 0, background: 'linear-gradient(to right, rgba(255,255,255,.2), rgba(0,0,0,.3))' }} />
+                      </div>
+                    )}
                   </div>
-                  <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
-                    {duplo && verso(g.folha) < n
-                      ? pagina(verso(g.folha), 'esquerda')
-                      : <div className="absolute inset-0 bg-[#f4f1ea]"><div className="absolute inset-0 opacity-[.13]" style={{ transform: 'scaleX(-1)' }}>{pagina(frente(g.folha))}</div></div>}
-                    <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to right, rgba(255,255,255,${0.2 * sombra}), rgba(0,0,0,${0.3 * sombra}))` }} />
-                  </div>
-                </div>
-              )}
+                )
+              })}
+              </div>
               {duplo && !soDireita && !soEsquerda && <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: W - 1, width: 2, background: 'rgba(0,0,0,.35)' }} />}
               {/* setas presas nas laterais do jornal */}
-              {podeVoltar && <button type="button" onClick={voltar} aria-label="Página anterior" className="absolute left-1.5 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm hover:bg-black/70"><Icon name="ChevronLeft" size={28} /></button>}
-              {podeIr && <button type="button" onClick={ir} aria-label="Próxima página" className="absolute right-1.5 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm hover:bg-black/70"><Icon name="ChevronRight" size={28} /></button>}
+              {podeVoltar && <button type="button" onClick={voltar} aria-label="Página anterior" className="absolute left-1.5 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg hover:bg-black/75"><Icon name="ChevronLeft" size={28} /></button>}
+              {podeIr && <button type="button" onClick={ir} aria-label="Próxima página" className="absolute right-1.5 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg hover:bg-black/75"><Icon name="ChevronRight" size={28} /></button>}
               {dica && podeIr && <span style={{ left: duplo ? (soDireita ? W * 1.5 : W) : W / 2 }} className="pointer-events-none absolute bottom-3 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3 py-1.5 text-[13px] font-semibold text-white">Arraste para virar a página →</span>}
               {n > 1 && <span style={{ right: soDireita ? 8 : soEsquerda ? W + 8 : 8 }} className="pointer-events-none absolute bottom-2 z-20 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-bold text-white">{doisAbertos ? `${numeroAtual}–${numeroAtual + 1}` : numeroAtual} / {n}</span>}
               {atualizado && <span className="pointer-events-none absolute right-2 top-2 z-20 rounded-full bg-[#ffd23f] px-2.5 py-1 text-[12px] font-bold text-[#222]">Atualizado agora</span>}
