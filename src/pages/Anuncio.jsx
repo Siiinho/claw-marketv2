@@ -66,7 +66,7 @@ const F = (nome) => `${import.meta.env.BASE_URL}manual/${nome}.webp`
 const CENAS = [
   { id: 'gancho', ms: 3200, fundo: 'radial-gradient(120% 90% at 50% 30%,#7a0a12,#1a0306)' },
   { id: 'dor', ms: 3600, fundo: 'linear-gradient(160deg,#1b1f2b,#4a0b12)' },
-  { id: 'solucao', ms: 2600, fundo: 'radial-gradient(120% 90% at 50% 25%,#17406f,#050f20)' },
+  { id: 'solucao', ms: 4400, fundo: 'radial-gradient(120% 90% at 50% 25%,#17406f,#050f20)' },
   { id: 'funcao', ms: 5200, fundo: 'linear-gradient(160deg,#0b2445,#17406f)' },
   { id: 'mais0', ms: 2400, fundo: 'linear-gradient(160deg,#08331b,#0b2445)' },
   { id: 'mais1', ms: 2400, fundo: 'linear-gradient(160deg,#3b2400,#0b2445)' },
@@ -95,9 +95,10 @@ function Cena({ id, a }) {
   )
   if (id === 'solucao') return (
     <div className="cmv-centro">
-      <p className="cmv-sub"><S>Sem a ferramenta certa, não tem controle.</S></p>
-      <div className="cmv-logo"><SimboloClawMarket tamanho={104} /></div>
-      <p className="cmv-g"><S d={0.5}>Apresento o</S><S d={0.7} cls="cmv-tom">ClawMarket</S></p>
+      {/* copy do dono */}
+      <p className="cmv-sub cma-copy"><S>Sem a ferramenta correta, alimentos acabam descartados</S><S d={0.35}>por falta da direção certa para evitar grandes perdas.</S></p>
+      <div className="cmv-logo" style={{ animationDelay: '1.1s' }}><SimboloClawMarket tamanho={96} /></div>
+      <p className="cmv-g"><S d={1.5}>Apresento o</S><S d={1.7} cls="cmv-tom">ClawMarket</S></p>
     </div>
   )
   if (id === 'funcao') return (
@@ -173,5 +174,6 @@ const CSS = `
 .cma-lixo b { position: absolute; left: 50%; bottom: 0; margin-left: -34px; font-size: 64px; line-height: 1 }
 .cma-lixo i { position: absolute; top: 0; font-size: 34px; font-style: normal; opacity: 0; animation: cma-cai 1s ease-in forwards }
 @keyframes cma-cai { 0% { opacity: 1; transform: translateY(-20px) rotate(0) } 100% { opacity: 0; transform: translateY(70px) rotate(40deg) scale(.6) } }
+.cma-copy { font-size: clamp(17px, 4.8vw, 21px); font-weight: 800; color: #fff }
 .cma-tag { font-size: 14px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; color: #fff; background: rgba(255,255,255,.14); padding: 6px 14px; border-radius: 99px }
 `
