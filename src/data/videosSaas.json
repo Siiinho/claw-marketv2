@@ -1,0 +1,256 @@
+{
+ "saas-1-sem-instalar": {
+  "titulo": "O sistema do seu mercado, na nuvem",
+  "total": 51674,
+  "falas": [
+   {
+    "t": "Seu mercado ainda depende de planilha, gráfica e caderninho?",
+    "cena": "gancho",
+    "destaque": [
+     "planilha",
+     "gráfica",
+     "caderninho"
+    ],
+    "ini": 600,
+    "fim": 5769
+   },
+   {
+    "t": "Enquanto isso, produto vence na gôndola e o encarte sai com preço errado.",
+    "cena": "dor",
+    "destaque": [
+     "vence",
+     "preço errado"
+    ],
+    "ini": 6149,
+    "fim": 12208
+   },
+   {
+    "t": "Conheça o ClawMarket: o sistema de ofertas e validade do supermercado, direto na nuvem.",
+    "cena": "logo",
+    "destaque": [
+     "ClawMarket",
+     "nuvem"
+    ],
+    "ini": 12588,
+    "fim": 19636
+   },
+   {
+    "t": "Não precisa instalar nada. Funciona no celular e no computador.",
+    "cena": "dispositivos",
+    "destaque": [
+     "instalar nada",
+     "celular",
+     "computador"
+    ],
+    "ini": 20016,
+    "fim": 26019
+   },
+   {
+    "t": "Em cinco minutos você cadastra o mercado, coloca a sua logo e ganha um endereço exclusivo.",
+    "cena": "cadastro",
+    "foto": "cadastro-endereco-exclusivo",
+    "destaque": [
+     "cinco minutos",
+     "endereço exclusivo"
+    ],
+    "ini": 26399,
+    "fim": 33812
+   },
+   {
+    "t": "A sua equipe entra com um código, e cada um vê só o que precisa.",
+    "cena": "equipe",
+    "foto": "usuarios",
+    "destaque": [
+     "código"
+    ],
+    "ini": 34192,
+    "fim": 39556
+   },
+   {
+    "t": "Tudo sincronizado, em tempo real, em todas as lojas.",
+    "cena": "sync",
+    "destaque": [
+     "tempo real",
+     "todas as lojas"
+    ],
+    "ini": 39936,
+    "fim": 45070
+   },
+   {
+    "t": "ClawMarket. Cadastre o seu mercado hoje.",
+    "cena": "cta",
+    "destaque": [
+     "ClawMarket",
+     "hoje"
+    ],
+    "ini": 45450,
+    "fim": 49874
+   }
+  ]
+ },
+ "saas-2-perdas": {
+  "titulo": "Pare de jogar dinheiro no lixo",
+  "total": 45738,
+  "falas": [
+   {
+    "t": "Todo mês, quilos de alimento vão para o lixo no seu mercado.",
+    "cena": "gancho",
+    "destaque": [
+     "lixo"
+    ],
+    "ini": 600,
+    "fim": 5589
+   },
+   {
+    "t": "Não é falta de esforço. É falta da ferramenta correta.",
+    "cena": "dor",
+    "destaque": [
+     "ferramenta correta"
+    ],
+    "ini": 5969,
+    "fim": 11493
+   },
+   {
+    "t": "Com o ClawMarket, você bipa a gôndola e o sistema avisa o que vai vencer.",
+    "cena": "app",
+    "foto": "validade",
+    "destaque": [
+     "bipa",
+     "avisa"
+    ],
+    "ini": 11873,
+    "fim": 17591
+   },
+   {
+    "t": "O que está perto do vencimento vira oferta automática, com o desconto certo.",
+    "cena": "app",
+    "foto": "precificacao",
+    "destaque": [
+     "oferta automática"
+    ],
+    "ini": 17971,
+    "fim": 24329
+   },
+   {
+    "t": "E entra no jornal de ofertas digital, que o cliente folheia no celular.",
+    "cena": "celular",
+    "foto": "fotos-corrigidas-limpeza",
+    "destaque": [
+     "jornal de ofertas",
+     "celular"
+    ],
+    "ini": 24709,
+    "fim": 30332
+   },
+   {
+    "t": "No fim do mês, você vê quanto economizou e quanto deixou de desperdiçar.",
+    "cena": "app",
+    "foto": "sustentabilidade",
+    "destaque": [
+     "economizou",
+     "desperdiçar"
+    ],
+    "ini": 30712,
+    "fim": 36610
+   },
+   {
+    "t": "Não perca tempo. Não jogue dinheiro no lixo. Conheça o ClawMarket.",
+    "cena": "cta",
+    "destaque": [
+     "Não perca tempo",
+     "dinheiro no lixo"
+    ],
+    "ini": 36990,
+    "fim": 43938
+   }
+  ]
+ },
+ "saas-3-do-bipe-ao-cliente": {
+  "titulo": "Do bipe ao celular do cliente",
+  "total": 47443,
+  "falas": [
+   {
+    "t": "E se o seu encarte ficasse pronto em um minuto?",
+    "cena": "gancho",
+    "destaque": [
+     "um minuto"
+    ],
+    "ini": 600,
+    "fim": 4529
+   },
+   {
+    "t": "No ClawMarket, você bipa os produtos.",
+    "cena": "app",
+    "foto": "jornal-1-bipar",
+    "destaque": [
+     "bipa"
+    ],
+    "ini": 4909,
+    "fim": 8318
+   },
+   {
+    "t": "Coloca o preço da oferta.",
+    "cena": "app",
+    "foto": "jornal-2-preco",
+    "destaque": [
+     "preço"
+    ],
+    "ini": 8698,
+    "fim": 11582
+   },
+   {
+    "t": "Escolhe a campanha, como Ofertão da Semana ou Black Friday.",
+    "cena": "app",
+    "foto": "jornal-3-campanha",
+    "destaque": [
+     "campanha"
+    ],
+    "ini": 11962,
+    "fim": 17046
+   },
+   {
+    "t": "E publica. Na mesma hora, o cliente abre o jornal pelo QR Code, pela tag ou pelo WhatsApp.",
+    "cena": "celular",
+    "foto": "fotos-corrigidas-limpeza",
+    "destaque": [
+     "publica",
+     "QR Code",
+     "WhatsApp"
+    ],
+    "ini": 17426,
+    "fim": 25594
+   },
+   {
+    "t": "Ele toca no produto, anota na nota, e já sabe quanto vai gastar.",
+    "cena": "celular",
+    "foto": "nota-com-logo",
+    "destaque": [
+     "anota",
+     "quanto vai gastar"
+    ],
+    "ini": 25974,
+    "fim": 31757
+   },
+   {
+    "t": "Mudou o preço? Edita e publica de novo. Sem gráfica, sem papel.",
+    "cena": "dor-inversa",
+    "destaque": [
+     "sem gráfica",
+     "sem papel"
+    ],
+    "ini": 32137,
+    "fim": 39585
+   },
+   {
+    "t": "ClawMarket. O jornal de ofertas do seu mercado, na nuvem.",
+    "cena": "cta",
+    "destaque": [
+     "ClawMarket",
+     "na nuvem"
+    ],
+    "ini": 39965,
+    "fim": 45643
+   }
+  ]
+ }
+}
