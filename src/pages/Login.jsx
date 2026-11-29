@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, Botao } from '../components/ui'
-import { enderecoDoNome, enderecoValido, enderecoLivre } from '../lib/nuvem'
+import { enderecoDoNome, enderecoValido, enderecoLivre, recuperarSenhaNuvem, nuvemAtiva } from '../lib/nuvem'
 import { Link } from 'react-router-dom'
 import { VERSAO_TERMOS } from '../lib/empresa'
 import { RodapeLegal } from './Legal'
@@ -38,6 +38,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
 
   const CLS = 'w-full rounded-lg border border-ink-soft/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-bengala focus:ring-2 focus:ring-bengala/20'
@@ -59,6 +60,23 @@ export default function Login() {
     }
   }
 
+  const recuperar = async (e) => {
+    e.preventDefault()
+    if (enviando) return
+    const mail = identificador.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva o e-mail da conta.'); return }
+    setEnviando(true); setErro(''); setAviso('')
+    try {
+      await recuperarSenhaNuvem(mail)
+      // a mesma resposta exista ou não a conta: ninguém descobre quem tem cadastro
+      setAviso('Se esse e-mail tiver conta, o link chega em alguns minutos. Olhe também o spam.')
+    } catch (_) {
+      setErro('Sem conexão com o servidor. Tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   const criar = async (e) => {
     e.preventDefault()
     if (enviando) return
@@ -67,11 +85,11 @@ export default function Login() {
     try {
       if (modo === 'mercado' && (!enderecoValido(enderecoFinal) || livre === false)) { setErro('Escolha outro endereço para o jornal.'); return }
       const mail = email.trim().toLowerCase()
-      if (modo === 'mercado' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva um e-mail válido para contato.'); return }
-      if (modo !== 'mercado' && mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Esse e-mail não parece certo.'); return }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva um e-mail válido.'); return }
+      if (senha.length < 6) { setErro('A senha precisa de pelo menos 6 caracteres.'); return }
       if (!aceite) { setErro('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); return }
       const contato = { email: mail, aceiteTermos: VERSAO_TERMOS, aceiteEm: new Date().toISOString() }
-      const r = await registrar(modo === 'mercado' ? { nome, senha, mercadoNome, mercadoEndereco: enderecoFinal, contato } : { nome, senha, convite, contato })
+      const r = await registrar(modo === 'mercado' ? { nome: mail.split('@')[0], senha, mercadoNome, mercadoEndereco: enderecoFinal, contato } : { nome: mail.split('@')[0], senha, convite, contato })
       if (r.ok) {
         toast(modo === 'mercado' ? `${mercadoNome.trim()} cadastrado! Agora coloque a logo e as lojas.` : `Conta criada. Bem-vindo, ${nome}!`)
         navigate('/') // o dono de mercado novo cai no Início, com os primeiros passos
@@ -136,11 +154,24 @@ export default function Login() {
             ))}
           </div>
 
-          {modo === 'entrar' ? (
+          {modo === 'recuperar' ? (
+            <form onSubmit={recuperar} className="space-y-4">
+              <p className="text-sm text-ink">Escreva o e-mail da sua conta. Enviamos um link para você criar uma senha nova.</p>
+              <div>
+                <label htmlFor="recuperar-email" className="mb-1 block text-sm font-medium">E-mail</label>
+                <input id="recuperar-email" type="email" inputMode="email" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
+              </div>
+              {erro && <p className="text-sm text-critical">{erro}</p>}
+              {aviso && <p className="rounded-lg bg-[#e8f8ec] px-3 py-2 text-sm text-[#15803d]">{aviso}</p>}
+              <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar link'}</Botao>
+              <button type="button" onClick={() => { setModo('entrar'); setErro('') }} className="w-full text-center text-sm font-semibold text-navy underline">Voltar para entrar</button>
+            </form>
+          ) : modo === 'entrar' ? (
             <form onSubmit={entrar} className="space-y-4">
               <div>
-                <label htmlFor="login-usuario" className="mb-1 block text-sm font-medium">Nome de usuário</label>
-                <input id="login-usuario" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Seu nome de usuário" autoComplete="username" className={CLS} />
+                <label htmlFor="login-usuario" className="mb-1 block text-sm font-medium">E-mail</label>
+                <input id="login-usuario" type="text" inputMode="email" autoCapitalize="none" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="username" className={CLS} />
+                <p className="mt-1 text-xs text-ink-soft">Conta antiga sem e-mail? Entre com o seu nome de usuário.</p>
               </div>
               <div>
                 <label htmlFor="login-senha" className="mb-1 block text-sm font-medium">Senha</label>
@@ -148,6 +179,7 @@ export default function Login() {
               </div>
               {erro && <p className="text-sm text-critical">{erro}</p>}
               <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Botao>
+              {nuvemAtiva() && <button type="button" onClick={() => { setModo('recuperar'); setErro(''); setAviso('') }} className="w-full text-center text-sm font-semibold text-navy underline">Esqueci minha senha</button>}
             </form>
           ) : (
             <form onSubmit={criar} className="space-y-4">
@@ -177,8 +209,9 @@ export default function Login() {
                 </div>
               )}
               <div>
-                <label htmlFor="criar-usuario" className="mb-1 block text-sm font-medium">{modo === 'mercado' ? 'Seu nome de usuário (dono)' : 'Seu nome de usuário'}</label>
-                <input id="criar-usuario" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Crie seu nome de usuário" autoComplete="username" className={CLS} />
+                <label htmlFor="criar-email" className="mb-1 block text-sm font-medium">Seu e-mail</label>
+                <input id="criar-email" type="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
+                <p className="mt-1 text-xs text-ink-soft">É com ele que você entra e recupera a senha.</p>
               </div>
               <p className="rounded-lg bg-cream-200 px-3 py-2 text-xs text-ink-soft">
                 {modo === 'mercado'
@@ -187,11 +220,7 @@ export default function Login() {
               </p>
               <div>
                 <label htmlFor="criar-senha" className="mb-1 block text-sm font-medium">Senha</label>
-                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="••••••" autoComplete="new-password" className={CLS} />
-              </div>
-              <div>
-                <label htmlFor="criar-email" className="mb-1 block text-sm font-medium">{modo === 'mercado' ? 'Seu e-mail' : 'Seu e-mail (opcional)'}</label>
-                <input id="criar-email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
+                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 6 caracteres" autoComplete="new-password" className={CLS} />
               </div>
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input id="criar-aceite" type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-navy)]" />
