@@ -5,6 +5,7 @@ import { useStore, NAV, podeVer } from '../store/StoreContext'
 import { Icon, ImagemAba } from './ui'
 import { InstallButton, OfflineBadge } from './Pwa'
 import { useGuia, BarraGuia } from './Guia'
+import { RodapeLegal } from '../pages/Legal'
 
 const SUBTITULOS = {
   dashboard: 'O que precisa de atenção hoje',
@@ -213,6 +214,7 @@ export default function Layout() {
                   <button onClick={sair} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-ink-soft hover:bg-cream hover:text-ink">
                     <Icon name="LogOut" size={16} /> Sair
                   </button>
+                  <div className="mt-2 border-t border-navy/10 pt-2"><RodapeLegal /></div>
                 </div>
               )}
             </div>
@@ -353,6 +355,7 @@ export default function Layout() {
             <button onClick={sair} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-ink-soft/20 py-3 text-sm font-semibold text-ink">
               <Icon name="LogOut" size={16} /> Sair
             </button>
+            <div className="mt-4"><RodapeLegal /></div>
           </div>
         </div>
       )}

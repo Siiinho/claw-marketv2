@@ -26,6 +26,8 @@ const Mercado = lazy(() => import('./pages/Mercado'))
 const Visitas = lazy(() => import('./pages/Visitas'))
 const Manual = lazy(() => import('./pages/Manual'))
 const Conheca = lazy(() => import('./pages/Conheca'))
+const Legal = lazy(() => import('./pages/Legal'))
+import AvisoCookies from './components/AvisoCookies'
 const Anuncio = lazy(() => import('./pages/Anuncio'))
 const VideoSaas = lazy(() => import('./pages/VideoSaas'))
 const JornalPapel = lazy(() => import('./pages/FolhearEncarte'))
@@ -40,7 +42,7 @@ function Carregando() {
 }
 
 // Abre direto no jornal (sem a abertura do app): #/encarte, #/whatsapp, #/m/x/... e #/<endereço do mercado>
-const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'video', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista'])
+const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'video', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas'])
 function ehSiteDoCliente(hash) {
   const primeiro = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0]
   return !TELAS_DO_APP.has(primeiro)
@@ -120,6 +122,11 @@ export default function App() {
           <Route path="/m/:mercado/whatsapp" element={<DoMercado><WhatsappOfertas /></DoMercado>} />
           {/* público: vídeo para quem ainda não conhece o ClawMarket */}
           <Route path="/conheca" element={<Conheca />} />
+          <Route path="/termos" element={<Legal pagina="termos" />} />
+          <Route path="/privacidade" element={<Legal pagina="privacidade" />} />
+          <Route path="/cookies" element={<Legal pagina="cookies" />} />
+          <Route path="/assinatura" element={<Legal pagina="assinatura" />} />
+          <Route path="/suporte" element={<Legal pagina="suporte" />} />
           <Route path="/anuncio" element={<Anuncio />} />
           <Route path="/anuncio/:angulo" element={<Anuncio />} />
           <Route path="/video/:id" element={<VideoSaas />} />
@@ -147,6 +154,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <Toasts />
+      <AvisoCookies />
     </MarcaContexto.Provider>
   )
 }

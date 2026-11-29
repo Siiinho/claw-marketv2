@@ -1,4 +1,5 @@
 // Nuvem (Supabase): logins e dados da loja iguais em todos os aparelhos.
+import { podeContarVisita } from './empresa'
 // Só liga quando VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão preenchidas (na Vercel e no
 // .env do PC). Sem elas o app continua guardando tudo no próprio aparelho.
 // A tabela e as regras de acesso estão em supabase/clawmarket.sql.
@@ -39,7 +40,7 @@ export const enderecoDoNome = (nome) => String(nome || '').normalize('NFD').repl
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
 const RESERVADOS = new Set(['encarte', 'encarte-lista', 'folhear', 'whatsapp', 'login', 'm', 'produtos', 'ofertas', 'precificacao',
   'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'api', 'admin',
-  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video'])
+  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas'])
 export const enderecoValido = (e) => SLUG.test(e || '') && !RESERVADOS.has(e)
 // O endereço está livre? (null = não deu para conferir agora)
 export async function enderecoLivre(e) {
@@ -108,13 +109,14 @@ export async function entrarNuvem(usuario, senha) {
 }
 
 // Conta nova: com `mercadoNome` cria um mercado (a pessoa é a dona); com `convite` entra na equipe.
-export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite }) {
+export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite, contato }) {
   const usuario = normalizarUsuario(nome)
   const extras = mercadoNome ? { mercado_nome: String(mercadoNome).trim(), ...(mercadoEndereco ? { mercado_endereco: mercadoEndereco } : {}) } : convite ? { convite: String(convite).trim().toLowerCase() } : {}
   const { data, error } = await cliente().auth.signUp({
     email: emailDoUsuario(usuario),
     password: senhaNuvem(senha),
-    options: { data: { usuario, nome: String(nome).trim(), ...extras } },
+    // e-mail, documento e aceite dos termos ficam nos dados da conta (só o dono e o servidor leem)
+    options: { data: { usuario, nome: String(nome).trim(), ...extras, ...(contato?.email ? { contato_email: contato.email } : {}), ...(contato?.documento ? { documento: contato.documento } : {}), ...(contato?.aceiteTermos ? { aceite_termos: contato.aceiteTermos, aceite_em: contato.aceiteEm } : {}) } },
   })
   if (error) {
     const texto = error.message || ''
@@ -263,9 +265,10 @@ export async function enviarFotosCatalogoNuvem(codigos, aoProgresso = () => {}, 
 const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 export async function registrarVisita(pagina) {
   if (!nuvemAtiva()) return
+  // visitante único só com o sim da pessoa no aviso de cookies; sem ele, conta só a abertura
   const chave = `clawmarket:visita:${mercadoAtual()}:${pagina}:${hojeSP()}`
-  let novo = true
-  try { novo = !localStorage.getItem(chave); localStorage.setItem(chave, '1') } catch (_) { /* sem memória: conta como novo */ }
+  let novo = false
+  if (podeContarVisita()) { try { novo = !localStorage.getItem(chave); localStorage.setItem(chave, '1') } catch (_) { novo = true } }
   try { await cliente().rpc('cm_registrar_visita', { p_pagina: pagina, p_novo: novo, p_mercado: mercadoAtual() }) } catch (_) { /* sem internet: não conta */ }
 }
 export async function lerVisitasNuvem(dias = 30) {
