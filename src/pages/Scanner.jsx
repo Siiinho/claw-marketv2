@@ -4,6 +4,7 @@ import { useStore } from '../store/StoreContext'
 import { Icon, StatusBadge, ProdutoThumb, Botao, inputCls, Secao, Campo } from '../components/ui'
 import { setorById, formatBRL, diasParaVencer, regraDoProduto, percentDesc, labelDias, plural } from '../lib/utils'
 import CadastroProdutoNovo from '../components/CadastroProdutoNovo'
+import { useGuia } from '../components/Guia'
 import FotoGoogle from '../components/FotoGoogle'
 import SugestoesNome from '../components/SugestoesNome'
 import { ehBuscaPorNome, useBuscaNome } from '../lib/useBuscaNome'
@@ -14,6 +15,7 @@ import { buscarImagemProduto, buscarProdutoAutomatizado, imagemProdutoPrecisaTra
 
 export default function Scanner() {
   const navigate = useNavigate()
+  const guia = useGuia()
   const {
     produtos,
     salvarProduto,
@@ -268,9 +270,9 @@ export default function Scanner() {
       <Secao
         titulo="Bipe o produto"
         descricao="Confira a validade na embalagem e confirme. Os avisos de vencimento ficam em Produtos."
-        acao={<Botao variante="contorno" className="px-3" onClick={() => navigate('/produtos')}><Icon name="Package" size={16} /> Ver produtos</Botao>}
+        acao={guia.liberada('/produtos') && <Botao variante="contorno" className="px-3" onClick={() => navigate('/produtos')}><Icon name="Package" size={16} /> Ver produtos</Botao>}
       >
-        <div className="flex gap-2">
+        <div data-guia="validade-bipar" className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Icon name="ScanLine" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
             <input
@@ -414,7 +416,7 @@ export default function Scanner() {
                 <input type="number" min="1" inputMode="numeric" value={quantidadeLote} onChange={(e) => setQuantidadeLote(e.target.value)} className={`${inputCls} py-2.5`} />
               </label>
             </div>
-            <Botao onClick={verificar} disabled={Boolean(veredito)} className="mt-3 min-h-12 w-full justify-center px-5 py-3 text-base">
+            <Botao data-guia={veredito ? undefined : 'validade-confirmar'} onClick={verificar} disabled={Boolean(veredito)} className="mt-3 min-h-12 w-full justify-center px-5 py-3 text-base">
               <Icon name="CalendarCheck" size={18} /> {veredito ? 'Validade guardada' : 'Confirmar validade'}
             </Botao>
           </div>

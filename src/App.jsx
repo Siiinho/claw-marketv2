@@ -7,6 +7,7 @@ import AberturaApp from './components/AberturaApp'
 import TelaAbertura from './components/TelaAbertura'
 import { Icon, Toasts } from './components/ui'
 import Layout from './components/Layout'
+import { GuiaProvider } from './components/Guia'
 import Login from './pages/Login'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -123,7 +124,7 @@ export default function App() {
           <Route path="/anuncio/:angulo" element={<Anuncio />} />
           <Route path="/video/:id" element={<VideoSaas />} />
           <Route path="/login" element={carregandoSessao ? <Carregando /> : usuario ? <Navigate to="/" replace /> : <Login />} />
-          <Route element={<Protegida><Layout /></Protegida>}>
+          <Route element={<Protegida><GuiaProvider><Layout /></GuiaProvider></Protegida>}>
             <Route index element={<Dashboard />} />
             <Route path="produtos" element={<Protegida chave="produtos"><Produtos /></Protegida>} />
             <Route path="ofertas" element={<Protegida chave="ofertas"><Ofertas /></Protegida>} />

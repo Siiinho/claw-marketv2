@@ -33,7 +33,7 @@ const StoreContext = createContext(null)
 // ===== Permissões por papel =====
 export const NAV = [
   { key: 'dashboard', label: 'Início', path: '/', icone: 'Home' },
-  { key: 'manual', label: 'Manual do usuário', path: '/manual', icone: 'BookOpen' },
+  { key: 'manual', label: 'Guia passo a passo', path: '/manual', icone: 'Compass' },
   { key: 'produtos', label: 'Produtos', path: '/produtos', icone: 'Package' },
   { key: 'ofertas', label: 'Ofertas', path: '/ofertas', icone: 'Tag' },
   { key: 'precificacao', label: 'Precificação', path: '/precificacao', icone: 'Percent' },

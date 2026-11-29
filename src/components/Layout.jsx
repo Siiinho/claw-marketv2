@@ -1,9 +1,10 @@
 import { NomeClawMarket, SimboloClawMarket } from './MarcaClawMarket'
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useStore, NAV, podeVer } from '../store/StoreContext'
 import { Icon, ImagemAba } from './ui'
 import { InstallButton, OfflineBadge } from './Pwa'
+import { useGuia, BarraGuia } from './Guia'
 
 const SUBTITULOS = {
   dashboard: 'O que precisa de atenção hoje',
@@ -18,7 +19,7 @@ const SUBTITULOS = {
   usuarios: 'Equipe e permissões',
   config: 'Estabelecimento e automação',
   mercado: 'Logo, lojas, pagamentos e o modelo do encarte',
-  manual: 'Como usar o ClawMarket, tela por tela',
+  manual: 'Siga o passo a passo e veja onde tocar em cada tela',
   visitas: 'Quantas pessoas abriram o jornal hoje',
 }
 
@@ -56,6 +57,13 @@ export default function Layout() {
   const [maisAberto, setMaisAberto] = useState(false)
   const [contaAberta, setContaAberta] = useState(false)
   const [folhaAberta, setFolhaAberta] = useState(false)
+  // conta nova no guia: só abre as telas do passo atual (e dos já feitos); o resto fica com cadeado
+  const guia = useGuia()
+  const travada = (path) => !guia.liberada(path)
+  const naTrava = (path) => (e) => { if (travada(path)) { e.preventDefault(); guia.avisarTrava() } }
+  const cadeado = (path) => travada(path) && (
+    <><Icon name="Lock" size={13} className="shrink-0 opacity-80" aria-hidden="true" /><span className="sr-only"> (libera no fim do guia)</span></>
+  )
 
   const atual = NAV.find((n) => n.path === location.pathname) || NAV[0]
   const itensVisiveis = NAV.filter((n) => podeVer(usuario.papel, n.key))
@@ -128,11 +136,13 @@ export default function Layout() {
           {/* abas no desktop */}
           <nav className="ml-2 hidden h-14 items-stretch md:flex" aria-label="Navegação principal">
             {itensPrincipais.map((n) => (
-              <NavLink key={n.key} to={n.path} end={n.path === '/'} className={abaCls}>
+              <NavLink key={n.key} to={n.path} end={n.path === '/'} onClick={naTrava(n.path)} aria-disabled={travada(n.path) || undefined}
+                className={(st) => `${abaCls(st)} ${travada(n.path) ? 'opacity-55' : ''}`}>
                 {({ isActive }) => (
                   <>
                     <ImagemAba id={n.key} size={24} />
                     <span className="whitespace-nowrap">{n.label}</span>
+                    {cadeado(n.path)}
                     {isActive && <span className="absolute inset-x-3 -bottom-2 h-[3px] rounded-t bg-offer" />}
                   </>
                 )}
@@ -146,7 +156,7 @@ export default function Layout() {
                   className={`relative my-2 flex items-center gap-2 rounded-xl pl-2 pr-3 text-[15px] font-semibold transition-colors duration-150 ${atualNoMais ? 'bg-white/[0.14] text-white' : 'text-white/85 hover:bg-white/[0.07] hover:text-white'}`}
                 >
                   {atualNoMais && <ImagemAba id={atual.key} size={24} />}
-                  {atualNoMais ? atual.label : 'Mais'}
+                  <span className="max-w-[12rem] truncate whitespace-nowrap">{atualNoMais ? atual.label : 'Mais'}</span>
                   <Icon name="ChevronDown" size={15} />
                   {atualNoMais && <span className="absolute inset-x-3 -bottom-2 h-[3px] rounded-t bg-offer" />}
                 </button>
@@ -156,10 +166,13 @@ export default function Layout() {
                       <NavLink
                         key={n.key}
                         to={n.path}
-                        className={({ isActive }) => `flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] font-medium ${isActive ? 'bg-cream-200 font-semibold text-navy' : 'text-ink hover:bg-cream'}`}
+                        onClick={naTrava(n.path)}
+                        aria-disabled={travada(n.path) || undefined}
+                        className={({ isActive }) => `flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] font-medium ${isActive ? 'bg-cream-200 font-semibold text-navy' : 'text-ink hover:bg-cream'} ${travada(n.path) ? 'opacity-55' : ''}`}
                       >
                         <ImagemAba id={n.key} size={26} />
-                        {n.label}
+                        <span className="min-w-0 flex-1">{n.label}</span>
+                        {cadeado(n.path)}
                       </NavLink>
                     ))}
                   </div>
@@ -173,11 +186,13 @@ export default function Layout() {
             <div className="hidden w-48 lg:block">{seletorLoja(true)}</div>
             {podeVer(usuario.papel, 'scanner') && atual.key !== 'scanner' && (
               <button
-                onClick={() => navigate('/scanner')}
-                className="hidden h-10 items-center gap-2 rounded-lg bg-bengala px-4 text-sm font-semibold text-white hover:bg-bengala-dark md:inline-flex"
+                onClick={() => (travada('/scanner') ? guia.avisarTrava() : navigate('/scanner'))}
+                aria-disabled={travada('/scanner') || undefined}
+                className={`hidden h-10 items-center gap-2 rounded-lg bg-bengala px-4 text-sm font-semibold text-white hover:bg-bengala-dark md:inline-flex ${travada('/scanner') ? 'opacity-55' : ''}`}
               >
                 <Icon name="CalendarSearch" size={18} />
                 <span className="whitespace-nowrap"><span className="hidden xl:inline">Conferir </span>validade</span>
+                {cadeado('/scanner')}
               </button>
             )}
             <div ref={refConta} className="relative hidden md:block">
@@ -251,7 +266,8 @@ export default function Layout() {
               />
             </div>
           )}
-          <Outlet context={{ busca, setBusca }} />
+          <BarraGuia />
+          {guia.liberada(location.pathname) ? <Outlet context={{ busca, setBusca }} /> : <TelaTravada aviso={guia.avisarTrava} />}
         </div>
       </main>
 
@@ -264,27 +280,31 @@ export default function Layout() {
           <div className="grid items-end" style={{ gridTemplateColumns: `repeat(${itensMobile.length}, minmax(0, 1fr))` }}>
             {itensMobile.map((item) =>
               item.central ? (
-                <NavLink key={item.path} to={item.path} className="flex flex-col items-center gap-1 text-[12px] font-bold text-bengala">
+                <NavLink key={item.path} to={item.path} onClick={naTrava(item.path)} aria-disabled={travada(item.path) || undefined}
+                  className={`flex flex-col items-center gap-1 text-[12px] font-bold text-bengala ${travada(item.path) ? 'opacity-55' : ''}`}>
                   <span className="-mt-6 flex h-15 w-15 items-center justify-center rounded-full border-4 border-white bg-bengala text-white shadow-[0_6px_16px_rgba(216,30,41,.35)]">
-                    <Icon name={item.icone} size={26} />
+                    <Icon name={travada(item.path) ? 'Lock' : item.icone} size={26} />
                   </span>
-                  {item.label}
+                  <span>{item.label}{travada(item.path) && <span className="sr-only"> (libera no fim do guia)</span>}</span>
                 </NavLink>
               ) : (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   end={item.end}
+                  onClick={naTrava(item.path)}
+                  aria-disabled={travada(item.path) || undefined}
                   className={({ isActive }) =>
-                    `flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] font-bold ${isActive ? 'text-navy' : 'text-ink-soft'}`
+                    `flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] font-bold ${isActive ? 'text-navy' : 'text-ink-soft'} ${travada(item.path) ? 'opacity-55' : ''}`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ${isActive ? 'bg-navy/[0.09]' : ''}`}>
+                      <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 ${isActive ? 'bg-navy/[0.09]' : ''}`}>
                         <ImagemAba id={item.key} size={26} />
+                        {travada(item.path) && <Icon name="Lock" size={13} className="absolute -right-0.5 -top-0.5 rounded-full bg-white text-ink" aria-hidden="true" />}
                       </span>
-                      {item.label}
+                      <span>{item.label}{travada(item.path) && <span className="sr-only"> (libera no fim do guia)</span>}</span>
                     </>
                   )}
                 </NavLink>
@@ -317,10 +337,14 @@ export default function Layout() {
                   <NavLink
                     key={n.key}
                     to={n.path}
-                    className={({ isActive }) => `flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-semibold ${isActive ? 'border-navy bg-navy/[0.06] text-navy' : 'border-navy/10 text-ink'}`}
+                    onClick={naTrava(n.path)}
+                    aria-disabled={travada(n.path) || undefined}
+                    className={({ isActive }) => `relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-semibold ${isActive ? 'border-navy bg-navy/[0.06] text-navy' : 'border-navy/10 text-ink'} ${travada(n.path) ? 'opacity-55' : ''}`}
                   >
                     <ImagemAba id={n.key} size={30} />
                     {n.label}
+                    {travada(n.path) && <Icon name="Lock" size={14} className="absolute right-2 top-2" aria-hidden="true" />}
+                    {travada(n.path) && <span className="sr-only"> (libera no fim do guia)</span>}
                   </NavLink>
                 ))}
               </div>
@@ -334,4 +358,11 @@ export default function Layout() {
       )}
     </div>
   )
+}
+
+// Endereço de uma tela que ainda está com cadeado (link direto, botão de outra tela):
+// avisa e volta para o início, onde está o guia.
+function TelaTravada({ aviso }) {
+  useEffect(() => { aviso() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return <Navigate to="/" replace />
 }

@@ -5,6 +5,7 @@ import { Icon, StatusBadge, ProdutoThumb } from '../components/ui'
 import { setorById, diasParaVencer, dataISOmaisDias, parseData, plural, labelDias } from '../lib/utils'
 import { remessaDe } from '../lib/remessa'
 import PrimeiroAcesso, { mostraPrimeiroAcesso } from '../components/PrimeiroAcesso'
+import { useGuia } from '../components/Guia'
 
 const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
@@ -20,6 +21,7 @@ export default function Dashboard() {
   const remessa = remessaDe(produtos, usuario?.id)
   const navigate = useNavigate()
   const pode = (k) => podeVer(usuario.papel, k)
+  const guia = useGuia()
 
   // próximos 7 dias, um bloco por dia (hoje + 6)
   const semana = useMemo(() => {
@@ -67,14 +69,22 @@ export default function Dashboard() {
       {/* espera a nuvem chegar: sem isso o guia piscava "0 de 5" e marcar um passo podia se perder */}
       {nuvemStatus !== 'conectando' && mostraPrimeiroAcesso(usuario, config) && <PrimeiroAcesso />}
 
-      {/* manual do usuário: sempre à mão, em destaque */}
+      {/* conta nova no guia: a tela inicial mostra só os passos; o resto aparece quando terminar */}
+      {guia.aplica && guia.atual && nuvemStatus !== 'erro' ? (
+        <p className="flex items-start gap-2 rounded-2xl border border-dashed border-navy/25 bg-white px-4 py-3 text-sm text-ink">
+          <Icon name="Lock" size={18} className="mt-0.5 shrink-0 text-navy" />
+          <span>Produtos, ofertas, cartazes, relatórios e o resto do ClawMarket abrem quando você terminar os passos acima. É rápido.</span>
+        </p>
+      ) : <>
+
+      {/* guia passo a passo: sempre à mão, em destaque */}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <button type="button" onClick={() => navigate('/manual')}
           className="group flex w-full items-center gap-4 rounded-2xl border-2 border-offer bg-[#fff8db] p-4 text-left shadow-[0_2px_0_rgba(8,43,79,.12)] hover:border-navy">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-offer text-navy"><Icon name="BookOpen" size={26} /></span>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-offer text-navy"><Icon name="Compass" size={26} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-lg font-extrabold text-navy">Manual do usuário</span>
-            <span className="block text-sm text-ink">Passo a passo de cada tela, com fotos. Comece por aqui.</span>
+            <span className="block text-lg font-extrabold text-navy">Guia passo a passo</span>
+            <span className="block text-sm text-ink">Escolha o que quer fazer e o guia leva você até a tela, mostrando onde tocar.</span>
           </span>
           <Icon name="ArrowRight" size={22} className="shrink-0 text-navy transition-transform duration-200 group-hover:translate-x-1" />
         </button>
@@ -179,6 +189,7 @@ export default function Dashboard() {
           )}
         </section>
       </div>
+      </>}
     </div>
   )
 }

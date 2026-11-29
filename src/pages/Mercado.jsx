@@ -6,6 +6,7 @@ import { LOJAS } from '../data/seed'
 import { PAGAMENTOS, lojaVazia, marcaPublica, MarcaContexto, ehBengala, BENGALA_PADRAO, paginaWhatsapp } from '../lib/marca'
 import RodapeModelo, { RODAPE_W, RODAPE_H, TEXTOS_PADRAO } from '../components/RodapeModelo'
 import logoBengala from '../assets/logo.png'
+import { lojaCompleta } from '../components/Guia'
 import { RodapeOficial } from '../components/PaginaTemplate'
 import { caminhoDoMercado } from '../lib/nuvem'
 
@@ -152,6 +153,7 @@ export default function Mercado() {
     if (conectando) return
     if (!f.nome.trim()) { toast('Coloque o nome do mercado.', 'erro'); return }
     salvarConfig({ mercado: { ...f, nome: f.nome.trim() }, nomeMercado: f.nome.trim() })
+    mexeu.current = false
     toast('Cadastro do mercado salvo! Ele vai junto no próximo jornal publicado.')
   }
 
@@ -173,7 +175,7 @@ export default function Mercado() {
                 {f.logo || ehBengala(f) ? <img src={f.logo || logoBengala} alt="Logo do mercado" className="max-h-full max-w-full object-contain" /> : <span className="text-center text-sm text-ink-soft">Sem logo</span>}
               </div>
               <div className="space-y-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-navy px-4 font-bold text-white">
+                <label data-guia={!f.logo ? 'marca' : undefined} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-navy px-4 font-bold text-white">
                   <Icon name="Upload" size={16} /> Enviar logo
                   <input type="file" accept="image/*" className="hidden" onChange={lerLogo} />
                 </label>
@@ -204,7 +206,7 @@ export default function Mercado() {
         acao={<Botao variante="contorno" onClick={() => set('lojas', [...f.lojas, lojaVazia()])}><Icon name="Plus" size={16} /> Adicionar loja</Botao>}>
         <div className="grid gap-3 lg:grid-cols-2">
           {f.lojas.map((l, i) => (
-            <div key={l.id || i} className="rounded-xl border border-navy/15 bg-white p-3">
+            <div key={l.id || i} data-guia={i === 0 && !lojaCompleta(f.lojas) ? 'loja' : undefined} className="rounded-xl border border-navy/15 bg-white p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-bold text-navy">Loja {i + 1}</span>
                 {f.lojas.length > 1 && <button type="button" className="text-sm font-semibold text-red-700 underline" onClick={() => set('lojas', f.lojas.filter((_, k) => k !== i))}>Remover</button>}
@@ -317,7 +319,7 @@ export default function Mercado() {
       )}
 
       <div className="z-20 flex justify-end md:sticky md:bottom-4">
-        <Botao onClick={salvar} disabled={conectando} className="w-full shadow-lg md:w-auto"><Icon name={conectando ? 'Loader2' : 'Save'} size={16} className={conectando ? 'animate-spin' : ''} /> {conectando ? 'Conectando à nuvem…' : 'Salvar cadastro'}</Botao>
+        <Botao onClick={salvar} disabled={conectando} data-guia={mexeu.current ? 'salvar' : undefined} className="w-full shadow-lg md:w-auto"><Icon name={conectando ? 'Loader2' : 'Save'} size={16} className={conectando ? 'animate-spin' : ''} /> {conectando ? 'Conectando à nuvem…' : 'Salvar cadastro'}</Botao>
       </div>
     </div>
   )
