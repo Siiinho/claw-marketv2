@@ -12,3 +12,4 @@ __pycache__/
 
 # encarte publicado e fotos (gerados no PC da loja)
 dados/
+graphify-out/

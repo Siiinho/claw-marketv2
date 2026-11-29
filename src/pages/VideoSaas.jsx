@@ -8,6 +8,7 @@ import VIDEOS from '../data/videosSaas.json'
 // vem de src/data/videosSaas.json, medida a partir da narração. Usado para gravar o MP4.
 
 const F = (nome) => `${import.meta.env.BASE_URL}manual/${nome}.webp`
+import { TelaCelular } from '../lib/midiaCelular'
 const limpa = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, '')
 
 function Palavras({ fala, t }) {
@@ -33,7 +34,7 @@ function Palavras({ fala, t }) {
 function Telinha({ foto, tipo }) {
   if (tipo === 'celular') {
     return (
-      <div className="vs-3d"><div className="vs-cel"><div className="vs-cel-tela"><img src={F(foto)} alt="" /></div><span className="vs-cel-ilha" /></div></div>
+      <div className="vs-3d"><div className="vs-cel"><div className="vs-cel-tela"><TelaCelular nome={foto} /></div><span className="vs-cel-ilha" /></div></div>
     )
   }
   return (
@@ -67,7 +68,7 @@ function Visual({ fala, cena }) {
       return (
         <div className="vs-duo">
           <div className="vs-3d vs-duo-pc"><div className="vs-tela"><div className="vs-tela-barra"><i /><i /><i /></div><img src={F('inicio')} alt="" /></div></div>
-          <div className="vs-3d vs-duo-cel"><div className="vs-cel"><div className="vs-cel-tela"><img src={F('fotos-corrigidas-limpeza')} alt="" /></div><span className="vs-cel-ilha" /></div></div>
+          <div className="vs-3d vs-duo-cel"><div className="vs-cel"><div className="vs-cel-tela"><TelaCelular nome="jornal-digital" /></div><span className="vs-cel-ilha" /></div></div>
         </div>
       )
     case 'sync':
@@ -144,9 +145,9 @@ const CSS = `
 .vs-3d { animation: vs-gira 7s ease-in-out infinite alternate, vs-surge .8s cubic-bezier(.2,1.1,.3,1) both; transform-style: preserve-3d }
 @keyframes vs-gira { from { transform: rotateY(-16deg) rotateX(8deg) } to { transform: rotateY(14deg) rotateX(4deg) } }
 @keyframes vs-surge { from { opacity: 0; transform: translateY(80px) rotateY(-40deg) scale(.85) } }
-.vs-cel { position: relative; width: 300px; aspect-ratio: 9 / 19; border-radius: 46px; padding: 12px; background: linear-gradient(145deg, #3a3f4b, #0d0f15 60%, #2a2e38); box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.18), 18px 0 0 -6px #1a1d24 }
+.vs-cel { position: relative; width: 300px; aspect-ratio: 390 / 844; border-radius: 46px; padding: 12px; background: linear-gradient(145deg, #3a3f4b, #0d0f15 60%, #2a2e38); box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255,255,255,.18), 18px 0 0 -6px #1a1d24 }
 .vs-cel-tela { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #0b1220 }
-.vs-cel-tela img { width: 100%; height: 100%; object-fit: cover; object-position: center top }
+.vs-cel-tela img, .vs-cel-tela video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top }
 .vs-cel-ilha { position: absolute; left: 50%; top: 22px; width: 90px; height: 24px; margin-left: -45px; border-radius: 14px; background: #000 }
 .vs-tela { width: 680px; max-width: 86vw; border-radius: 20px; overflow: hidden; background: #0d1422; border: 1px solid rgba(255,255,255,.2); box-shadow: 0 40px 90px rgba(0,0,0,.6) }
 .vs-tela-barra { height: 28px; display: flex; gap: 8px; align-items: center; padding: 0 14px; background: rgba(255,255,255,.08) }

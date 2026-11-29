@@ -11,7 +11,7 @@ import { Celular, CSS as CSS_BASE } from './Conheca'
 const MAIS = {
   validade: ['Avisa o que vence antes de virar perda', 'validade', 'produtos'],
   jornal: ['Jornal de ofertas pronto em 4 passos', 'jornal-1-bipar', 'jornal-previa'],
-  cliente: ['Cliente folheia e anota no celular', 'fotos-corrigidas-limpeza', 'folhear-previa-produto'],
+  cliente: ['Cliente folheia e anota no celular', 'folhear-previa-produto'],
   whats: ['QR, tag NFC e grupo de WhatsApp por loja', 'pagina-whatsapp-ofertas'],
   cartaz: ['Cartaz e etiqueta prontos para imprimir', 'cartazes', 'precificacao'],
   resultado: ['Visitas, perdas e relatório na mão', 'relatorios', 'sustentabilidade'],
@@ -68,6 +68,7 @@ const CENAS = [
   { id: 'dor', ms: 3600, fundo: 'linear-gradient(160deg,#1b1f2b,#4a0b12)' },
   { id: 'solucao', ms: 4400, fundo: 'radial-gradient(120% 90% at 50% 25%,#17406f,#050f20)' },
   { id: 'funcao', ms: 5200, fundo: 'linear-gradient(160deg,#0b2445,#17406f)' },
+  { id: 'trunfo', ms: 6200, fundo: 'radial-gradient(120% 90% at 50% 20%,#d81e29,#3a0509 70%)' },
   { id: 'mais0', ms: 2400, fundo: 'linear-gradient(160deg,#08331b,#0b2445)' },
   { id: 'mais1', ms: 2400, fundo: 'linear-gradient(160deg,#3b2400,#0b2445)' },
   { id: 'mais2', ms: 2400, fundo: 'linear-gradient(160deg,#0a5c22,#0b2445)' },
@@ -105,6 +106,15 @@ function Cena({ id, a }) {
     <div className="cmv-bloco">
       <p className="cmv-g cmv-g-menor">{a.funcao.map((l, k) => <S key={l} d={0.1 + k * 0.2} style={{ color: k === a.funcao.length - 1 ? '#ffc928' : undefined }}>{l}</S>)}</p>
       <div className="cmv-entra"><Celular fotos={a.fotos} ativo duracao={5200} /></div>
+    </div>
+  )
+  // o trunfo: o jornal digital de verdade, folheado no celular
+  if (id === 'trunfo') return (
+    <div className="cmv-bloco">
+      <p className="cma-tag"><S>O trunfo</S></p>
+      <p className="cmv-g cmv-g-menor"><S d={0.15}>Jornal digital</S><S d={0.35} cls="cmv-tom">do seu mercado</S></p>
+      <div className="cmv-entra"><Celular fotos={['jornal-digital']} ativo duracao={6200} /></div>
+      <p className="cmv-sub"><S d={0.8}>O cliente folheia, toca e anota na nota.</S></p>
     </div>
   )
   if (id.startsWith('mais')) {

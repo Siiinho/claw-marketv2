@@ -5,7 +5,7 @@ import { SimboloClawMarket } from '../components/MarcaClawMarket'
 // Cenas curtas em tela de celular (como um story): passa sozinho, toque à direita avança,
 // à esquerda volta, segure para pausar. Termina com o botão para cadastrar o mercado.
 
-const F = (nome) => `${import.meta.env.BASE_URL}manual/${nome}.webp`
+import { TelaCelular } from '../lib/midiaCelular'
 const DURACAO = 5200
 
 const CENAS = [
@@ -31,7 +31,7 @@ export function Celular({ fotos, ativo, duracao = DURACAO }) {
   return (
     <div className="cmv-cel" aria-hidden="true">
       <div className="cmv-cel-tela">
-        {fotos.map((f, k) => <img key={f} src={F(f)} alt="" className={`cmv-cel-foto ${k === i ? 'on' : ''}`} />)}
+        {fotos.map((f, k) => <TelaCelular key={f} nome={f} tocar={k === i} className={`cmv-cel-foto ${k === i ? 'on' : ''}`} />)}
       </div>
       <span className="cmv-cel-notch" />
     </div>
@@ -182,12 +182,12 @@ export const CSS = `
 @keyframes cmv-logo { from { opacity: 0; transform: scale(.3) rotate(-25deg) } }
 .cmv-entra { width: 100%; display: flex; justify-content: center; animation: cmv-entra .7s .25s cubic-bezier(.2,.9,.25,1) both }
 @keyframes cmv-entra { from { opacity: 0; transform: translateY(40px) rotate(-4deg) scale(.92) } }
-.cmv-cel { position: relative; width: min(92%, 470px); aspect-ratio: 800 / 556; border-radius: 18px; padding: 7px; background: linear-gradient(145deg,#2b2f3a,#0d0f15); box-shadow: 0 24px 50px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,255,255,.15); animation: cmv-boia 4s ease-in-out infinite }
+.cmv-cel { position: relative; height: min(58vh, 660px); max-width: 88%; aspect-ratio: 390 / 844; border-radius: 34px; padding: 9px; background: linear-gradient(145deg,#2b2f3a,#0d0f15); box-shadow: 0 24px 50px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,255,255,.15); animation: cmv-boia 4s ease-in-out infinite }
 @keyframes cmv-boia { 50% { transform: translateY(-6px) rotate(1deg) } }
-.cmv-cel-tela { position: relative; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: #e9eef5 }
+.cmv-cel-tela { position: relative; width: 100%; height: 100%; border-radius: 26px; overflow: hidden; background: #e9eef5 }
 .cmv-cel-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transform: scale(1.06); transition: opacity .5s ease, transform 1.6s ease }
 .cmv-cel-foto.on { opacity: 1; transform: scale(1) }
-.cmv-cel-notch { display: none }
+.cmv-cel-notch { position: absolute; left: 50%; top: 15px; width: 64px; height: 18px; margin-left: -32px; border-radius: 10px; background: #000 }
 .cmv-papeis i { position: absolute; top: -60px; width: 54px; height: 72px; border-radius: 4px; background: linear-gradient(#fff 0 18%, #d81e29 18% 30%, #f3efe6 30%); box-shadow: 0 8px 18px rgba(0,0,0,.4); animation: cmv-cai 3.2s ease-in infinite; opacity: .75 }
 @keyframes cmv-cai { 0% { transform: translateY(0) rotate(0) } 100% { transform: translateY(115vh) rotate(260deg) } }
 .cmv-botao { margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 26px; border-radius: 18px; background: #ffd23f; color: #3a0d12; font-size: 19px; font-weight: 900; box-shadow: 0 12px 30px rgba(0,0,0,.35); animation: cmv-sobe .55s 1s both, cmv-pulsa 1.6s 1.8s ease-in-out infinite }

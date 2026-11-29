@@ -1,7 +1,7 @@
 {
  "saas-1-sem-instalar": {
   "titulo": "O sistema do seu mercado, na nuvem",
-  "total": 51674,
+  "total": 62676,
   "falas": [
    {
     "t": "Seu mercado ainda depende de planilha, gráfica e caderninho?",
@@ -32,7 +32,7 @@
      "nuvem"
     ],
     "ini": 12588,
-    "fim": 19636
+    "fim": 21916
    },
    {
     "t": "Não precisa instalar nada. Funciona no celular e no computador.",
@@ -42,8 +42,8 @@
      "celular",
      "computador"
     ],
-    "ini": 20016,
-    "fim": 26019
+    "ini": 22296,
+    "fim": 28299
    },
    {
     "t": "Em cinco minutos você cadastra o mercado, coloca a sua logo e ganha um endereço exclusivo.",
@@ -53,8 +53,8 @@
      "cinco minutos",
      "endereço exclusivo"
     ],
-    "ini": 26399,
-    "fim": 33812
+    "ini": 28679,
+    "fim": 36092
    },
    {
     "t": "A sua equipe entra com um código, e cada um vê só o que precisa.",
@@ -63,8 +63,19 @@
     "destaque": [
      "código"
     ],
-    "ini": 34192,
-    "fim": 39556
+    "ini": 36472,
+    "fim": 41836
+   },
+   {
+    "t": "E o trunfo: o jornal de ofertas digital, que o cliente folheia no celular.",
+    "cena": "celular",
+    "foto": "jornal-digital",
+    "destaque": [
+     "trunfo",
+     "jornal de ofertas digital"
+    ],
+    "ini": 42216,
+    "fim": 48254
    },
    {
     "t": "Tudo sincronizado, em tempo real, em todas as lojas.",
@@ -73,8 +84,8 @@
      "tempo real",
      "todas as lojas"
     ],
-    "ini": 39936,
-    "fim": 45070
+    "ini": 48634,
+    "fim": 53768
    },
    {
     "t": "ClawMarket. Cadastre o seu mercado hoje.",
@@ -83,14 +94,14 @@
      "ClawMarket",
      "hoje"
     ],
-    "ini": 45450,
-    "fim": 49874
+    "ini": 54148,
+    "fim": 60876
    }
   ]
  },
  "saas-2-perdas": {
   "titulo": "Pare de jogar dinheiro no lixo",
-  "total": 45738,
+  "total": 50388,
   "falas": [
    {
     "t": "Todo mês, quilos de alimento vão para o lixo no seu mercado.",
@@ -119,7 +130,7 @@
      "avisa"
     ],
     "ini": 11873,
-    "fim": 17591
+    "fim": 19866
    },
    {
     "t": "O que está perto do vencimento vira oferta automática, com o desconto certo.",
@@ -128,8 +139,8 @@
     "destaque": [
      "oferta automática"
     ],
-    "ini": 17971,
-    "fim": 24329
+    "ini": 20246,
+    "fim": 26604
    },
    {
     "t": "E entra no jornal de ofertas digital, que o cliente folheia no celular.",
@@ -139,8 +150,8 @@
      "jornal de ofertas",
      "celular"
     ],
-    "ini": 24709,
-    "fim": 30332
+    "ini": 26984,
+    "fim": 32607
    },
    {
     "t": "No fim do mês, você vê quanto economizou e quanto deixou de desperdiçar.",
@@ -150,8 +161,8 @@
      "economizou",
      "desperdiçar"
     ],
-    "ini": 30712,
-    "fim": 36610
+    "ini": 32987,
+    "fim": 38885
    },
    {
     "t": "Não perca tempo. Não jogue dinheiro no lixo. Conheça o ClawMarket.",
@@ -160,14 +171,14 @@
      "Não perca tempo",
      "dinheiro no lixo"
     ],
-    "ini": 36990,
-    "fim": 43938
+    "ini": 39265,
+    "fim": 48588
    }
   ]
  },
  "saas-3-do-bipe-ao-cliente": {
   "titulo": "Do bipe ao celular do cliente",
-  "total": 47443,
+  "total": 52183,
   "falas": [
    {
     "t": "E se o seu encarte ficasse pronto em um minuto?",
@@ -186,7 +197,7 @@
      "bipa"
     ],
     "ini": 4909,
-    "fim": 8318
+    "fim": 10553
    },
    {
     "t": "Coloca o preço da oferta.",
@@ -195,8 +206,8 @@
     "destaque": [
      "preço"
     ],
-    "ini": 8698,
-    "fim": 11582
+    "ini": 10933,
+    "fim": 13817
    },
    {
     "t": "Escolhe a campanha, como Ofertão da Semana ou Black Friday.",
@@ -205,8 +216,8 @@
     "destaque": [
      "campanha"
     ],
-    "ini": 11962,
-    "fim": 17046
+    "ini": 14197,
+    "fim": 19281
    },
    {
     "t": "E publica. Na mesma hora, o cliente abre o jornal pelo QR Code, pela tag ou pelo WhatsApp.",
@@ -217,8 +228,8 @@
      "QR Code",
      "WhatsApp"
     ],
-    "ini": 17426,
-    "fim": 25594
+    "ini": 19661,
+    "fim": 28029
    },
    {
     "t": "Ele toca no produto, anota na nota, e já sabe quanto vai gastar.",
@@ -228,8 +239,8 @@
      "anota",
      "quanto vai gastar"
     ],
-    "ini": 25974,
-    "fim": 31757
+    "ini": 28409,
+    "fim": 34192
    },
    {
     "t": "Mudou o preço? Edita e publica de novo. Sem gráfica, sem papel.",
@@ -238,8 +249,8 @@
      "sem gráfica",
      "sem papel"
     ],
-    "ini": 32137,
-    "fim": 39585
+    "ini": 34572,
+    "fim": 42020
    },
    {
     "t": "ClawMarket. O jornal de ofertas do seu mercado, na nuvem.",
@@ -248,8 +259,8 @@
      "ClawMarket",
      "na nuvem"
     ],
-    "ini": 39965,
-    "fim": 45643
+    "ini": 42400,
+    "fim": 50383
    }
   ]
  }
