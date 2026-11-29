@@ -36,7 +36,6 @@ export default function Login() {
   const [nome, setNome] = useState('')
   // contato do dono (para suporte e cobrança) e o aceite dos termos
   const [email, setEmail] = useState('')
-  const [documento, setDocumento] = useState('')
   const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -70,10 +69,8 @@ export default function Login() {
       const mail = email.trim().toLowerCase()
       if (modo === 'mercado' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva um e-mail válido para contato.'); return }
       if (modo !== 'mercado' && mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Esse e-mail não parece certo.'); return }
-      const doc = documento.replace(/\D/g, '')
-      if (doc && doc.length !== 11 && doc.length !== 14) { setErro('CPF tem 11 números e CNPJ tem 14.'); return }
       if (!aceite) { setErro('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); return }
-      const contato = { email: mail, documento: doc, aceiteTermos: VERSAO_TERMOS, aceiteEm: new Date().toISOString() }
+      const contato = { email: mail, aceiteTermos: VERSAO_TERMOS, aceiteEm: new Date().toISOString() }
       const r = await registrar(modo === 'mercado' ? { nome, senha, mercadoNome, mercadoEndereco: enderecoFinal, contato } : { nome, senha, convite, contato })
       if (r.ok) {
         toast(modo === 'mercado' ? `${mercadoNome.trim()} cadastrado! Agora coloque a logo e as lojas.` : `Conta criada. Bem-vindo, ${nome}!`)
@@ -196,12 +193,6 @@ export default function Login() {
                 <label htmlFor="criar-email" className="mb-1 block text-sm font-medium">{modo === 'mercado' ? 'Seu e-mail' : 'Seu e-mail (opcional)'}</label>
                 <input id="criar-email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
               </div>
-              {modo === 'mercado' && (
-                <div>
-                  <label htmlFor="criar-documento" className="mb-1 block text-sm font-medium">CPF ou CNPJ do mercado (opcional)</label>
-                  <input id="criar-documento" inputMode="numeric" value={documento} onChange={(e) => setDocumento(e.target.value)} placeholder="Para a nota fiscal da assinatura" className={CLS} />
-                </div>
-              )}
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input id="criar-aceite" type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-navy)]" />
                 <span>Li e aceito os <Link to="/termos" target="_blank" className="font-semibold text-bengala underline">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="font-semibold text-bengala underline">Política de Privacidade</Link>.</span>

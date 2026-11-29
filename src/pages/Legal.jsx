@@ -51,7 +51,7 @@ function Privacidade() {
       <P>Esta Política explica, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), quais dados o ClawMarket trata, por quê e quais são os seus direitos. O controlador dos dados é {quemSomos()}.</P>
       <H>Quais dados coletamos</H>
       <L itens={[
-        'Cadastro do mercado: nome do mercado, endereço do jornal, nome de usuário, senha (guardada cifrada), e-mail de contato e, se você informar, CPF ou CNPJ para a nota fiscal da assinatura.',
+        'Cadastro do mercado: nome do mercado, endereço do jornal, nome de usuário, senha (guardada cifrada), e-mail de contato.',
         'Dados das lojas que você publica no jornal: endereço, telefone, WhatsApp, horário e formas de pagamento.',
         'Conteúdo do mercado: produtos, preços, validades, jornais, cartazes e fotos.',
         'Registro de uso dentro da conta (quem publicou ou mudou o quê), para segurança e suporte.',
