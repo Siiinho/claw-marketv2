@@ -46,6 +46,7 @@ export const NAV = [
   { key: 'visitas', label: 'Visitas', path: '/visitas', icone: 'Users' },
   { key: 'mercado', label: 'Meu mercado', path: '/mercado', icone: 'Store' },
   { key: 'config', label: 'Configurações', path: '/config', icone: 'Settings' },
+  { key: 'plano', label: 'Meu plano', path: '/plano', icone: 'CreditCard' },
 ]
 
 export const PERMISSOES = {

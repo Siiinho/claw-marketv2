@@ -8,6 +8,7 @@ import TelaAbertura from './components/TelaAbertura'
 import { Icon, Toasts } from './components/ui'
 import Layout from './components/Layout'
 import { GuiaProvider } from './components/Guia'
+import { PlanoProvider } from './components/Plano'
 import Login from './pages/Login'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -27,6 +28,7 @@ const Visitas = lazy(() => import('./pages/Visitas'))
 const Manual = lazy(() => import('./pages/Manual'))
 const Conheca = lazy(() => import('./pages/Conheca'))
 const Legal = lazy(() => import('./pages/Legal'))
+const MeuPlano = lazy(() => import('./pages/MeuPlano'))
 import AvisoCookies from './components/AvisoCookies'
 import NovaSenha from './components/NovaSenha'
 const Anuncio = lazy(() => import('./pages/Anuncio'))
@@ -43,7 +45,7 @@ function Carregando() {
 }
 
 // Abre direto no jornal (sem a abertura do app): #/encarte, #/whatsapp, #/m/x/... e #/<endereço do mercado>
-const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'video', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas'])
+const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'video', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas', 'plano'])
 function ehSiteDoCliente(hash) {
   const primeiro = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0]
   return !TELAS_DO_APP.has(primeiro)
@@ -132,7 +134,7 @@ export default function App() {
           <Route path="/anuncio/:angulo" element={<Anuncio />} />
           <Route path="/video/:id" element={<VideoSaas />} />
           <Route path="/login" element={carregandoSessao ? <Carregando /> : usuario ? <Navigate to="/" replace /> : <Login />} />
-          <Route element={<Protegida><GuiaProvider><Layout /></GuiaProvider></Protegida>}>
+          <Route element={<Protegida><PlanoProvider><GuiaProvider><Layout /></GuiaProvider></PlanoProvider></Protegida>}>
             <Route index element={<Dashboard />} />
             <Route path="produtos" element={<Protegida chave="produtos"><Produtos /></Protegida>} />
             <Route path="ofertas" element={<Protegida chave="ofertas"><Ofertas /></Protegida>} />
@@ -147,6 +149,7 @@ export default function App() {
             <Route path="mercado" element={<Protegida chave="mercado"><Mercado /></Protegida>} />
             <Route path="visitas" element={<Protegida chave="visitas"><Visitas /></Protegida>} />
             <Route path="manual" element={<Protegida chave="manual"><Manual /></Protegida>} />
+            <Route path="plano" element={<Protegida chave="plano"><MeuPlano /></Protegida>} />
           </Route>
           {/* endereço exclusivo de cada mercado: #/bom-preco e #/bom-preco/whatsapp */}
           <Route path="/:mercado" element={<DoMercado><Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense></DoMercado>} />

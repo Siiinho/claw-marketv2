@@ -6,6 +6,7 @@ import { setorById, diasParaVencer, dataISOmaisDias, parseData, plural, labelDia
 import { remessaDe } from '../lib/remessa'
 import PrimeiroAcesso, { mostraPrimeiroAcesso } from '../components/PrimeiroAcesso'
 import { useGuia } from '../components/Guia'
+import { usePlano } from '../components/Plano'
 
 const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
@@ -22,6 +23,7 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const pode = (k) => podeVer(usuario.papel, k)
   const guia = useGuia()
+  const plano = usePlano()
 
   // próximos 7 dias, um bloco por dia (hoje + 6)
   const semana = useMemo(() => {
@@ -64,6 +66,16 @@ export default function Dashboard() {
           {resumo}
         </p>
       </header>
+
+      {/* assinatura: dias de teste ou plano vencido */}
+      {!plano.livre && plano.carregado && (plano.diasTeste != null || !plano.emDia) && (
+        <button type="button" onClick={() => navigate('/plano')}
+          className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left font-semibold ${plano.emDia ? 'bg-[#fff8db] text-ink' : 'bg-critical/10 text-critical'}`}>
+          <Icon name={plano.emDia ? 'Gift' : 'Lock'} size={20} className="shrink-0" />
+          <span className="min-w-0 flex-1">{plano.emDia ? `Teste grátis: falta${plano.diasTeste === 1 ? '' : 'm'} ${plano.diasTeste} dia${plano.diasTeste === 1 ? '' : 's'} com tudo liberado.` : 'O acesso está travado. Escolha um plano para continuar.'}</span>
+          <span className="shrink-0 underline">Ver planos</span>
+        </button>
+      )}
 
       {/* mercado novo: os passos para deixar o jornal no ar */}
       {/* espera a nuvem chegar: sem isso o guia piscava "0 de 5" e marcar um passo podia se perder */}

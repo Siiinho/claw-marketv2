@@ -40,7 +40,7 @@ export const enderecoDoNome = (nome) => String(nome || '').normalize('NFD').repl
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
 const RESERVADOS = new Set(['encarte', 'encarte-lista', 'folhear', 'whatsapp', 'login', 'm', 'produtos', 'ofertas', 'precificacao',
   'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'api', 'admin',
-  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas'])
+  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas', 'plano'])
 export const enderecoValido = (e) => SLUG.test(e || '') && !RESERVADOS.has(e)
 // O endereço está livre? (null = não deu para conferir agora)
 export async function enderecoLivre(e) {
@@ -139,6 +139,23 @@ export async function recuperarSenhaNuvem(email) {
   const volta = `${window.location.origin}${import.meta.env.BASE_URL}?recuperar=1`
   const { error } = await cliente().auth.resetPasswordForEmail(e, { redirectTo: volta })
   return !error
+}
+
+// Assinatura do mercado (só leitura: quem grava é o servidor, depois do Mercado Pago)
+export async function lerAssinaturaNuvem() {
+  if (!nuvemAtiva()) return null
+  const { data, error } = await cliente().from('cm_assinaturas').select('plano,status,ciclo,atual_ate').eq('mercado_id', mercadoLogin).maybeSingle()
+  if (error) throw error
+  return data || null
+}
+// Pede ao servidor o link do checkout do Mercado Pago para o plano escolhido
+export async function criarAssinaturaNuvem({ plano, ciclo, vip }) {
+  const { data } = await cliente().auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) return { ok: false, erro: 'Entre de novo para assinar.' }
+  const r = await fetch('/api/assinatura?acao=criar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ plano, ciclo, vip: !!vip }) })
+  const j = await r.json().catch(() => ({}))
+  return r.ok && j.link ? { ok: true, link: j.link } : { ok: false, erro: j.erro || 'Não foi possível abrir o pagamento agora.' }
 }
 
 export async function sairNuvem() {
