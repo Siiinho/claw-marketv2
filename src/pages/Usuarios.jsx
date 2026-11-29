@@ -29,7 +29,8 @@ export default function Usuarios() {
       {souAdmin && usuario.convite && (
         <div data-guia="convite" className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-navy/30 bg-white p-4">
           <Icon name="KeyRound" size={22} className="text-navy" />
-          <div className="min-w-0 flex-1">
+          {/* no celular o texto fica numa linha inteira e o código desce: sem coluna espremida */}
+          <div className="min-w-[13rem] flex-1">
             <p className="font-bold text-ink">Código da equipe {usuario.mercadoNome ? `do ${usuario.mercadoNome}` : ''}</p>
             <p className="text-sm text-ink-soft">Quem trabalha no mercado entra em "Sou da equipe" com este código.</p>
           </div>

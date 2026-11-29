@@ -44,7 +44,8 @@ const inicial = (config, nomeDaConta = '') => {
     nome: m.nome || config?.nomeMercado || p.nome || '',
     logo: m.logo || '',
     lojas,
-    whatsappOfertas: m.whatsappOfertas || p.whatsappOfertas || LOJAS[0]?.whatsapp || '',
+    // mercado novo não herda o WhatsApp do Bengala
+    whatsappOfertas: m.whatsappOfertas || p.whatsappOfertas || (bengala ? LOJAS[0]?.whatsapp : '') || '',
     instagram: m.instagram || '',
     facebook: m.facebook || '',
     avisos: m.avisos || '',

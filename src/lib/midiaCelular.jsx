@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 // então a tela aparece inteira, sem corte. O jornal digital é gravado de verdade, folheando
 // (abas, produto, nota). Os nomes antigos (fotos do computador) caem na versão do celular.
 const BASE = import.meta.env.BASE_URL
-const CEL = new Set(['cadastro-endereco-exclusivo', 'cartazes', 'inicio', 'jornal-1-bipar', 'jornal-2-preco', 'jornal-3-campanha', 'jornal-4-publicar', 'meu-mercado', 'ofertas', 'pagina-whatsapp-ofertas', 'precificacao', 'produtos', 'relatorios', 'sustentabilidade', 'usuarios', 'validade'])
+const CEL = new Set(['cadastro-endereco-exclusivo', 'cartazes', 'inicio', 'jornal-1-bipar', 'jornal-2-preco', 'jornal-3-campanha', 'jornal-4-publicar', 'meu-mercado', 'ofertas', 'pagina-whatsapp-ofertas', 'precificacao', 'produtos', 'relatorios', 'sustentabilidade', 'usuarios', 'validade', 'visitas'])
 // de que segundo do vídeo do jornal cada cena começa
 const NO_JORNAL = { 'jornal-digital': 2.5, 'fotos-corrigidas-limpeza': 2.5, 'jornal-previa': 2.5, 'folhear-previa-produto': 9.6, 'nota-com-logo': 11, 'folhear-circulado-na-nota': 11 }
 

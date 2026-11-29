@@ -14,7 +14,7 @@ const MAIS = {
   cliente: ['Cliente folheia e anota no celular', 'folhear-previa-produto'],
   whats: ['QR, tag NFC e grupo de WhatsApp por loja', 'pagina-whatsapp-ofertas'],
   cartaz: ['Cartaz e etiqueta prontos para imprimir', 'cartazes', 'precificacao'],
-  resultado: ['Visitas, perdas e relatório na mão', 'relatorios', 'sustentabilidade'],
+  resultado: ['Visitas, perdas e relatório na mão', 'visitas', 'relatorios', 'sustentabilidade'],
 }
 
 export const ANGULOS = {
@@ -57,7 +57,7 @@ export const ANGULOS = {
     nome: 'Relatórios',
     gancho: ['"Quanto a gente', 'perdeu esse mês?', 'Ninguém sabe?!"'], emoji: '🤬',
     dor: ['Sem número, sem controle:', 'a perda só aparece', 'no fim do mês.'], valor: '0', valorTxt: 'números para mostrar ao dono',
-    funcao: ['Perdas, economia,', 'visitas e impacto', 'na mesma tela.'], fotos: ['relatorios', 'sustentabilidade', 'inicio'],
+    funcao: ['Perdas, economia,', 'visitas e impacto', 'na mesma tela.'], fotos: ['relatorios', 'visitas', 'sustentabilidade', 'inicio'],
     mais: ['validade', 'cliente', 'whats'],
   },
 }
