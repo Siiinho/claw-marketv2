@@ -7,6 +7,7 @@ import AberturaApp from './components/AberturaApp'
 import TelaAbertura from './components/TelaAbertura'
 import { Icon, Toasts } from './components/ui'
 import Layout from './components/Layout'
+import { GuiaProvider } from './components/Guia'
 import Login from './pages/Login'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -23,6 +24,10 @@ const Config = lazy(() => import('./pages/Config'))
 const EncarteDigital = lazy(() => import('./pages/EncarteDigital'))
 const Mercado = lazy(() => import('./pages/Mercado'))
 const Visitas = lazy(() => import('./pages/Visitas'))
+const Manual = lazy(() => import('./pages/Manual'))
+const Conheca = lazy(() => import('./pages/Conheca'))
+const Anuncio = lazy(() => import('./pages/Anuncio'))
+const VideoSaas = lazy(() => import('./pages/VideoSaas'))
 const JornalPapel = lazy(() => import('./pages/FolhearEncarte'))
 const WhatsappOfertas = lazy(() => import('./pages/WhatsappOfertas'))
 
@@ -35,7 +40,7 @@ function Carregando() {
 }
 
 // Abre direto no jornal (sem a abertura do app): #/encarte, #/whatsapp, #/m/x/... e #/<endereço do mercado>
-const TELAS_DO_APP = new Set(['', 'login', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista'])
+const TELAS_DO_APP = new Set(['', 'login', 'manual', 'conheca', 'anuncio', 'video', 'produtos', 'ofertas', 'precificacao', 'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'encarte-lista'])
 function ehSiteDoCliente(hash) {
   const primeiro = String(hash || '').replace(/^#\/?/, '').split(/[/?]/)[0]
   return !TELAS_DO_APP.has(primeiro)
@@ -113,8 +118,13 @@ export default function App() {
           <Route path="/m/:mercado/encarte" element={<DoMercado><Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense></DoMercado>} />
           <Route path="/m/:mercado/folhear" element={<DoMercado><Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense></DoMercado>} />
           <Route path="/m/:mercado/whatsapp" element={<DoMercado><WhatsappOfertas /></DoMercado>} />
+          {/* público: vídeo para quem ainda não conhece o ClawMarket */}
+          <Route path="/conheca" element={<Conheca />} />
+          <Route path="/anuncio" element={<Anuncio />} />
+          <Route path="/anuncio/:angulo" element={<Anuncio />} />
+          <Route path="/video/:id" element={<VideoSaas />} />
           <Route path="/login" element={carregandoSessao ? <Carregando /> : usuario ? <Navigate to="/" replace /> : <Login />} />
-          <Route element={<Protegida><Layout /></Protegida>}>
+          <Route element={<Protegida><GuiaProvider><Layout /></GuiaProvider></Protegida>}>
             <Route index element={<Dashboard />} />
             <Route path="produtos" element={<Protegida chave="produtos"><Produtos /></Protegida>} />
             <Route path="ofertas" element={<Protegida chave="ofertas"><Ofertas /></Protegida>} />
@@ -128,6 +138,7 @@ export default function App() {
             <Route path="config" element={<Protegida chave="config"><Config /></Protegida>} />
             <Route path="mercado" element={<Protegida chave="mercado"><Mercado /></Protegida>} />
             <Route path="visitas" element={<Protegida chave="visitas"><Visitas /></Protegida>} />
+            <Route path="manual" element={<Protegida chave="manual"><Manual /></Protegida>} />
           </Route>
           {/* endereço exclusivo de cada mercado: #/bom-preco e #/bom-preco/whatsapp */}
           <Route path="/:mercado" element={<DoMercado><Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense></DoMercado>} />

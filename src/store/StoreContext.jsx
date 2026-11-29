@@ -33,6 +33,7 @@ const StoreContext = createContext(null)
 // ===== Permissões por papel =====
 export const NAV = [
   { key: 'dashboard', label: 'Início', path: '/', icone: 'Home' },
+  { key: 'manual', label: 'Guia passo a passo', path: '/manual', icone: 'Compass' },
   { key: 'produtos', label: 'Produtos', path: '/produtos', icone: 'Package' },
   { key: 'ofertas', label: 'Ofertas', path: '/ofertas', icone: 'Tag' },
   { key: 'precificacao', label: 'Precificação', path: '/precificacao', icone: 'Percent' },
@@ -51,9 +52,9 @@ export const PERMISSOES = {
   // Administrador: acesso total (inclui Precificação, que envolve custo, Relatórios, Usuários, Config)
   admin: NAV.map((n) => n.key),
   // Gerente: monta ofertas/cartazes/jornal e adiciona produtos à fila — SEM precificação por custo
-  gerente: ['dashboard', 'produtos', 'ofertas', 'cartazes', 'jornal', 'scanner', 'visitas'],
+  gerente: ['dashboard', 'manual', 'produtos', 'ofertas', 'cartazes', 'jornal', 'scanner', 'visitas'],
   // Repositor: operação de chão de loja
-  repositor: ['dashboard', 'scanner'],
+  repositor: ['dashboard', 'manual', 'scanner'],
 }
 
 export const CARGOS = { admin: 'Administrador', gerente: 'Gerente', repositor: 'Repositor' }

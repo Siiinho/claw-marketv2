@@ -82,7 +82,7 @@ export function ProdutoThumb({ produto, size = 44 }) {
 }
 
 // ---- ícone 3D das abas (decorativo: o rótulo da aba vem sempre ao lado) ----
-const ICONE_ABA = { dashboard: 'inicio', compras: 'lista', encarte: 'jornal', lista: 'produtos' }
+const ICONE_ABA = { dashboard: 'inicio', compras: 'lista', encarte: 'jornal', lista: 'produtos', manual: 'lista', visitas: 'relatorios' }
 export function ImagemAba({ id, size = 24, className = '', style }) {
   const marca = useMarca()
   const nome = ICONE_ABA[id] || id

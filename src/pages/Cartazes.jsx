@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, EmptyState, Botao, Campo, Rotulo, inputCls, Modal, Segmentado } from '../components/ui'
 import CentralArtes from '../components/CentralArtes'
+import { useGuia } from '../components/Guia'
 import { BotaoAplicarTodos } from '../components/SeletorSelo'
 import EditorCartaz from '../components/cartazes/EditorCartaz'
 import { CartazModelo, MODELOS_CARTAZ, ehClassico, templateCartaz } from '../components/cartazes/cartazPincel'
@@ -18,6 +19,7 @@ const paraCampo = (v) => (v == null || v === '' ? '' : String(Number(v).toFixed(
 
 export default function Cartazes() {
   const navigate = useNavigate()
+  const guia = useGuia()
   const store = useStore()
   const { produtos, ofertaDoProduto, toast, salvarProduto, salvarConfig, config } = store
   const [periodoDe, setPeriodoDe] = useState(() => dataISOmaisDias(0))
@@ -153,7 +155,7 @@ export default function Cartazes() {
         acao={
           <div className="flex flex-wrap justify-center gap-2">
             <Botao onClick={() => navigate('/jornal')}><Icon name="ScanLine" size={16} /> Bipar no Jornal</Botao>
-            <Botao variante="contorno" onClick={() => navigate('/ofertas')}><Icon name="Tag" size={16} /> Ver ofertas</Botao>
+            {guia.liberada('/ofertas') && <Botao variante="contorno" onClick={() => navigate('/ofertas')}><Icon name="Tag" size={16} /> Ver ofertas</Botao>}
           </div>
         }
       />

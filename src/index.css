@@ -263,6 +263,23 @@
 .stagger > * { animation: none; }
 .pulse-soft { animation: none; }
 
+/* guia: o lugar onde tocar ganha um anel amarelo que pulsa (sem mexer no layout) */
+.guia-alvo {
+  outline: 3px solid var(--color-offer);
+  outline-offset: 3px;
+  border-radius: 12px;
+  animation: guia-pulso 1.8s ease-in-out infinite;
+}
+.guia-alvo.guia-pisca { animation: guia-pisca 0.9s ease-out 1, guia-pulso 1.8s ease-in-out 0.9s infinite; }
+@keyframes guia-pulso {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-bengala) 45%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-bengala) 0%, transparent); }
+}
+@keyframes guia-pisca {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-offer) 90%, transparent); }
+  100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-offer) 0%, transparent); }
+}
+
 /* respeita quem prefere menos movimento */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -11,6 +11,7 @@ import { publicarEncarte, lerEncartePublicado, lerEncarteNoAr, lerFundoTemplate,
 import { remessaDe, precoNoJornal, itensDoDestino, montarPublicacao } from '../lib/remessa'
 import { marcaPublica } from '../lib/marca'
 import { caminhoDoMercado, mercadoDoLogin } from '../lib/nuvem'
+import { ehDonoDeMercadoNovo } from '../components/Guia'
 import SeletorTema from '../components/SeletorTema'
 import SeletorSelo, { BotaoAplicarTodos } from '../components/SeletorSelo'
 import PrecoArte, { ESTILOS_PRECO, estiloPrecoById } from '../components/PrecoArte'
@@ -376,6 +377,8 @@ export default function Jornal() {
       setNoArIds(new Set((montado.itens || []).map((p) => `${p.setor}:${p.id}`)))
       setRetirarIds(new Set())
       setAcabouDePublicar(true)
+      // guia da conta nova: o primeiro jornal no ar conclui esse passo
+      if (ehDonoDeMercadoNovo(usuario) && !config.guiaPublicou) store.salvarConfig({ guiaPublicou: true })
       toast(`${nomeDestino} no ar com ${plural(itensJornal.length, 'produto', 'produtos')}.`)
     } catch (erro) {
       setSite((s) => ({ ...s, online: erro.codigo !== 'offline', protegido: s.protegido || erro.codigo === 'senha', erro: erro.message }))
@@ -594,7 +597,7 @@ export default function Jornal() {
   const rodape = (
     <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-2xl border border-ink-soft/15 bg-white p-2.5 shadow-[0_-6px_24px_rgba(8,43,79,.12)] md:bottom-4">
       {passo > 0 && <Botao variante="contorno" className="min-h-12 px-3 sm:px-4" onClick={() => irPara(passo - 1)} aria-label="Voltar um passo"><Icon name="ArrowLeft" size={18} /> <span className="hidden sm:inline">Voltar</span></Botao>}
-      <Botao className="min-h-12 min-w-0 flex-1 text-base" onClick={avancar} disabled={!remessa.length}>
+      <Botao data-guia="jornal-continuar" className="min-h-12 min-w-0 flex-1 text-base" onClick={avancar} disabled={!remessa.length}>
         {passo === 0 && remessa.length ? `Continuar com ${plural(remessa.length, 'produto', 'produtos')}` : `Continuar: ${PASSOS[passo + 1]?.titulo || ''}`} <Icon name="ArrowRight" size={18} />
       </Botao>
     </div>
@@ -631,7 +634,7 @@ export default function Jornal() {
       {tela === 'montar' && passo === 0 && (
         <div className="mx-auto max-w-3xl space-y-4">
           <Secao>
-            <ScannerJornal />
+            <div data-guia="jornal-bipar"><ScannerJornal /></div>
           </Secao>
           {remessa.length > 0 && (
             <Secao
@@ -651,7 +654,7 @@ export default function Jornal() {
           )}
           {remessa.length > 0 && rodape}
           <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2 text-sm">
-            <button type="button" onClick={() => setTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
+            <button type="button" data-guia="jornal-salvos" onClick={() => setTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
             <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="ExternalLink" size={16} /> Ver o site do cliente</a>
           </p>
         </div>
@@ -888,7 +891,7 @@ export default function Jornal() {
                 )}
 
                 <div className="mt-4 grid gap-2">
-                  <Botao onClick={publicar} disabled={publicando || jornalVazio || !caixaConferido} className="min-h-14 w-full text-lg">
+                  <Botao data-guia="jornal-publicar" onClick={publicar} disabled={publicando || jornalVazio || !caixaConferido} className="min-h-14 w-full text-lg">
                     <Icon name={publicando ? 'LoaderCircle' : 'Send'} size={20} className={publicando ? 'animate-spin' : ''} /> {publicando ? 'Publicando…' : 'Publicar no site do cliente'}
                   </Botao>
                   <div className="grid grid-cols-2 gap-2">
