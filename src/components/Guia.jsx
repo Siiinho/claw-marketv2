@@ -15,7 +15,7 @@ const temOfertas = (e) => Array.isArray(e?.itens) && e.itens.length > 0
 export const lojaCompleta = (lojas) => (lojas || []).some((l) => (l?.endereco || '').trim() && ((l?.whatsapp || '').trim() || (l?.telefone || '').trim()))
 
 // Telas que nunca travam: o início (onde fica o guia) e a página do guia.
-const SEMPRE_LIVRES = ['/', '/manual']
+const SEMPRE_LIVRES = ['/', '/manual', '/plano']
 
 // libera: telas que o passo precisa. alvos: onde tocar, na ordem (vale o primeiro que estiver na tela).
 export const PASSOS_GUIA = [
