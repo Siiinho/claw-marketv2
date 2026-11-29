@@ -95,8 +95,10 @@ export async function sessaoNuvem() {
   return id ? lerPerfil(id) : null
 }
 
+// Entra pelo e-mail (contas novas) ou pelo nome de usuário (contas antigas, como as do Bengala).
 export async function entrarNuvem(usuario, senha) {
-  const email = emailDoUsuario(usuario)
+  const id = normalizarUsuario(usuario)
+  const email = id.includes('@') ? id : emailDoUsuario(usuario)
   let { data, error } = await cliente().auth.signInWithPassword({ email, password: senhaNuvem(senha) })
   // Primeiro acesso do login master: cria a conta "admin" (o banco a marca como administrador
   // e pede a troca da senha).
@@ -110,23 +112,33 @@ export async function entrarNuvem(usuario, senha) {
 
 // Conta nova: com `mercadoNome` cria um mercado (a pessoa é a dona); com `convite` entra na equipe.
 export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite, contato }) {
-  const usuario = normalizarUsuario(nome)
+  // conta nova entra pelo e-mail de verdade (dá para recuperar a senha); sem e-mail, o jeito antigo
+  const emailReal = contato?.email ? normalizarUsuario(contato.email) : ''
+  const usuario = emailReal || normalizarUsuario(nome)
   const extras = mercadoNome ? { mercado_nome: String(mercadoNome).trim(), ...(mercadoEndereco ? { mercado_endereco: mercadoEndereco } : {}) } : convite ? { convite: String(convite).trim().toLowerCase() } : {}
   const { data, error } = await cliente().auth.signUp({
-    email: emailDoUsuario(usuario),
+    email: emailReal || emailDoUsuario(usuario),
     password: senhaNuvem(senha),
     // e-mail, documento e aceite dos termos ficam nos dados da conta (só o dono e o servidor leem)
     options: { data: { usuario, nome: String(nome).trim(), ...extras, ...(contato?.email ? { contato_email: contato.email } : {}), ...(contato?.documento ? { documento: contato.documento } : {}), ...(contato?.aceiteTermos ? { aceite_termos: contato.aceiteTermos, aceite_em: contato.aceiteEm } : {}) } },
   })
   if (error) {
     const texto = error.message || ''
-    const msg = /registered|exists|duplicate|already/i.test(texto) ? 'Já existe um usuário com esse nome. Escolha outro.'
+    const msg = /registered|exists|duplicate|already/i.test(texto) ? (emailReal ? 'Esse e-mail já tem conta. Entre com ele ou use "Esqueci minha senha".' : 'Já existe um usuário com esse nome. Escolha outro.')
       : /saving new user|database error/i.test(texto) && convite ? 'Código do mercado não encontrado.'
       : 'Não foi possível criar a conta agora.'
     return { ok: false, erro: msg }
   }
   if (!data?.session) return { ok: false, erro: 'Conta criada, mas o Supabase pediu confirmação de e-mail. Desligue "Confirm email" no Supabase.' }
   return { ok: true, usuario: await lerPerfil(data.user.id) }
+}
+
+// "Esqueci minha senha": o Supabase manda um link para o e-mail; ele volta ao app com ?recuperar=1
+export async function recuperarSenhaNuvem(email) {
+  const e = normalizarUsuario(email)
+  const volta = `${window.location.origin}${import.meta.env.BASE_URL}?recuperar=1`
+  const { error } = await cliente().auth.resetPasswordForEmail(e, { redirectTo: volta })
+  return !error
 }
 
 export async function sairNuvem() {

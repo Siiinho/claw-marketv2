@@ -9,5 +9,6 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const supabaseAtivo = Boolean(url && anonKey)
 
 export const supabase = supabaseAtivo
-  ? createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } })
+  ? // pkce: o link de "esqueci a senha" volta com ?code= (o # fica livre para as telas do app)
+  createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true, flowType: 'pkce', detectSessionInUrl: true } })
   : null

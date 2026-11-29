@@ -28,6 +28,7 @@ const Manual = lazy(() => import('./pages/Manual'))
 const Conheca = lazy(() => import('./pages/Conheca'))
 const Legal = lazy(() => import('./pages/Legal'))
 import AvisoCookies from './components/AvisoCookies'
+import NovaSenha from './components/NovaSenha'
 const Anuncio = lazy(() => import('./pages/Anuncio'))
 const VideoSaas = lazy(() => import('./pages/VideoSaas'))
 const JornalPapel = lazy(() => import('./pages/FolhearEncarte'))
@@ -155,6 +156,7 @@ export default function App() {
       </Suspense>
       <Toasts />
       <AvisoCookies />
+      <NovaSenha />
     </MarcaContexto.Provider>
   )
 }
