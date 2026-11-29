@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClawMarket · Jornal de ofertas e validade para supermercado</title>
+<meta name="description" content="Monte o jornal de ofertas digital em minutos, controle a validade e pare de jogar dinheiro no lixo. Teste grátis por 7 dias.">
+<meta property="og:title" content="ClawMarket: o jornal de ofertas digital do seu mercado">
+<meta property="og:description" content="Jornal digital, cartazes e controle de validade numa ferramenta só. Teste grátis por 7 dias.">
+<meta property="og:image" content="img/jornal-digital.webp">
+<link rel="icon" href="img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#082b4f;--navy2:#123f6b;--red:#d81e29;--yellow:#ffc928;--cream:#f3f5f8;--ink:#0f1b2d;--soft:#4a5a70;--green:#15803d}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;display:block}
+a{color:inherit}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.05;letter-spacing:-.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 28px;border-radius:14px;font-weight:800;font-size:18px;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-r{background:var(--red);color:#fff;box-shadow:0 10px 26px rgba(216,30,41,.35)}
+.btn-r:hover{box-shadow:0 14px 32px rgba(216,30,41,.45)}
+.btn-l{background:#fff;color:var(--navy);border:2px solid rgba(8,43,79,.25)}
+.tag{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.sub{color:var(--soft);font-size:18px}
+/* topo */
+.topo{position:sticky;top:0;z-index:20;background:rgba(8,43,79,.96);backdrop-filter:blur(8px);color:#fff}
+.topo .w{display:flex;align-items:center;justify-content:space-between;height:64px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none}
+.marca img{width:34px;height:34px;border-radius:9px}
+.topo .btn{min-height:44px;font-size:15px;padding:0 18px}
+/* hero */
+.hero{background:radial-gradient(120% 90% at 80% 0%,#17406f,var(--navy) 60%);color:#fff;overflow:hidden}
+.hero .w{display:grid;gap:40px;padding-top:56px;padding-bottom:64px;align-items:center}
+.hero h1{font-size:clamp(38px,6.4vw,66px)}
+.hero h1 em{font-style:normal;color:var(--yellow)}
+.hero .sub{color:rgba(255,255,255,.85);margin-top:18px;max-width:560px}
+.hero .acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero .miuda{margin-top:14px;font-size:14px;color:rgba(255,255,255,.7)}
+.cel{position:relative;margin:0 auto;width:min(300px,78vw);aspect-ratio:390/844;border-radius:42px;padding:11px;background:linear-gradient(145deg,#3a3f4b,#0d0f15 60%);box-shadow:0 40px 80px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.15)}
+.cel video,.cel img{width:100%;height:100%;object-fit:cover;border-radius:32px;background:#0b1220}
+.cel:after{content:"";position:absolute;left:50%;top:20px;width:80px;height:22px;margin-left:-40px;border-radius:12px;background:#000}
+@media(min-width:900px){.hero .w{grid-template-columns:1.15fr .85fr}}
+/* seções */
+section{padding:72px 0}
+.titulo{max-width:760px}
+.titulo h2{font-size:clamp(30px,4.4vw,46px);margin-top:8px}
+.titulo .sub{margin-top:12px}
+.dor{background:var(--cream)}
+.dores{display:grid;gap:14px;margin-top:32px}
+.dores div{background:#fff;border-radius:16px;padding:20px;border-left:5px solid var(--red);font-weight:600}
+@media(min-width:800px){.dores{grid-template-columns:repeat(3,1fr)}}
+.recursos{display:grid;gap:28px;margin-top:40px}
+.rec{display:grid;gap:20px;align-items:center}
+.rec .cel{width:min(240px,64vw)}
+.rec h3{font-size:28px}
+.rec p{color:var(--soft);margin-top:8px;font-size:17px}
+.rec ul{margin-top:12px;padding-left:20px;color:var(--ink)}
+@media(min-width:800px){.rec{grid-template-columns:1fr 1fr}.rec:nth-child(even) .txt{order:2}}
+.passos{display:grid;gap:14px;margin-top:32px;counter-reset:p}
+.passos div{position:relative;background:var(--cream);border-radius:16px;padding:22px 22px 22px 70px;font-weight:600}
+.passos div:before{counter-increment:p;content:counter(p);position:absolute;left:20px;top:18px;width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:800}
+@media(min-width:800px){.passos{grid-template-columns:repeat(4,1fr)}}
+/* planos */
+.planos{background:var(--navy);color:#fff}
+.planos .sub{color:rgba(255,255,255,.8)}
+.ciclo{display:inline-flex;margin-top:24px;background:rgba(255,255,255,.1);border-radius:14px;padding:4px}
+.ciclo button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:transparent;color:#fff;font:700 15px Figtree,sans-serif;cursor:pointer}
+.ciclo button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.grade{display:grid;gap:18px;margin-top:28px}
+@media(min-width:900px){.grade{grid-template-columns:repeat(3,1fr)}}
+.plano{position:relative;background:#fff;color:var(--ink);border-radius:20px;padding:26px;display:flex;flex-direction:column}
+.plano.top{outline:4px solid var(--yellow)}
+.plano .selo{position:absolute;top:-14px;left:24px;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:99px}
+.plano h3{font-size:26px}
+.plano .preco{margin-top:12px;font-size:44px;font-weight:800;font-family:"Bricolage Grotesque",sans-serif}
+.plano .preco small{font-size:16px;color:var(--soft);font-family:Figtree,sans-serif;font-weight:600}
+.plano .mes{font-size:14px;color:var(--green);font-weight:700;min-height:20px}
+.plano ul{list-style:none;margin:18px 0 24px;display:grid;gap:9px}
+.plano li{padding-left:28px;position:relative}
+.plano li:before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+.plano li.nao{color:#9aa6b6}.plano li.nao:before{content:"–";color:#9aa6b6}
+.plano .btn{margin-top:auto;width:100%}
+.bonus{margin-top:28px;border:2px dashed var(--yellow);border-radius:20px;padding:24px;display:grid;gap:12px}
+.bonus b{color:var(--yellow)}
+.garantia{display:flex;gap:16px;align-items:center;margin-top:24px;background:rgba(255,255,255,.08);border-radius:16px;padding:18px}
+.garantia .n{flex:none;width:64px;height:64px;border-radius:50%;background:var(--yellow);color:var(--navy);display:flex;align-items:center;justify-content:center;font:800 26px "Bricolage Grotesque",sans-serif}
+/* faq */
+details{border-bottom:1px solid #dde3ea;padding:18px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary:after{content:"+";font-size:24px;color:var(--red);line-height:1}
+details[open] summary:after{content:"–"}
+details p{color:var(--soft);margin-top:10px}
+.final{background:var(--red);color:#fff;text-align:center}
+.final h2{font-size:clamp(32px,5vw,52px)}
+.final .btn{background:#fff;color:var(--red);margin-top:26px}
+footer{background:#061f39;color:rgba(255,255,255,.7);font-size:14px;padding:28px 0}
+footer .w{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between}
+footer a{text-decoration:none}footer a:hover{text-decoration:underline}
+.barra-cel{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;display:none}
+@media(max-width:700px){.barra-cel{display:block}.barra-cel .btn{width:100%}footer{padding-bottom:90px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="w">
+    <a class="marca" href="#"><img src="img/pwa-192.png" alt="">ClawMarket</a>
+    <a class="btn btn-r" data-cta href="#planos">Testar grátis</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="w">
+      <div>
+        <span class="tag" style="color:var(--yellow)">Para supermercados</span>
+        <h1>Não perca tempo.<br><em>Não jogue dinheiro no lixo.</em></h1>
+        <p class="sub">Sem a ferramenta certa, alimentos acabam descartados por falta da direção certa. O ClawMarket monta o seu jornal de ofertas digital em minutos e avisa o que vai vencer antes de virar perda.</p>
+        <div class="acoes">
+          <a class="btn btn-r" data-cta href="#planos">Começar teste grátis de 7 dias</a>
+          <a class="btn btn-l" href="#como">Ver como funciona</a>
+        </div>
+        <p class="miuda">Sem cartão no teste · Sem instalar nada · Funciona no celular e no computador</p>
+      </div>
+      <div class="cel"><video src="img/jornal-digital.mp4" poster="img/jornal-digital.webp" autoplay muted loop playsinline aria-label="O jornal digital do mercado sendo folheado no celular"></video></div>
+    </div>
+  </section>
+
+  <section class="dor">
+    <div class="w">
+      <div class="titulo">
+        <span class="tag">O problema</span>
+        <h2>Encarte atrasado, produto vencendo e ninguém sabe quanto se perdeu</h2>
+      </div>
+      <div class="dores">
+        <div>Gráfica atrasa, o papel é caro e o preço sai errado em mil folhetos.</div>
+        <div>Produto vence na gôndola porque ninguém avisou a tempo de virar oferta.</div>
+        <div>O folheto vai para o chão e o cliente nem viu a oferta.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como">
+    <div class="w">
+      <div class="titulo">
+        <span class="tag">A solução</span>
+        <h2>Tudo que o seu mercado precisa para vender mais e perder menos</h2>
+        <p class="sub">Jornal digital, cartazes e controle de validade numa ferramenta só, na nuvem.</p>
+      </div>
+      <div class="recursos">
+        <div class="rec">
+          <div class="txt">
+            <span class="tag">O trunfo</span>
+            <h3>Jornal de ofertas digital</h3>
+            <p>O cliente abre pelo QR Code, pela tag NFC ou pelo WhatsApp, folheia no celular, toca no produto e anota na nota quanto vai gastar.</p>
+            <ul><li>Um endereço exclusivo para o seu mercado</li><li>Abas por setor: açougue, hortifruti, padaria…</li><li>Mudou o preço? Publica de novo e atualiza na hora</li></ul>
+          </div>
+          <div class="cel"><img src="img/jornal-digital.webp" alt="Jornal digital no celular"></div>
+        </div>
+        <div class="rec">
+          <div class="txt">
+            <span class="tag">Validade</span>
+            <h3>Avisa antes de vencer</h3>
+            <p>Bipe a gôndola com a câmera do celular. O sistema avisa o que vence nos próximos dias e sugere o desconto certo.</p>
+            <ul><li>Preço automático pelo vencimento</li><li>Lista do que trocar com o fornecedor</li><li>Relatório de perdas e economia</li></ul>
+          </div>
+          <div class="cel"><img src="img/produtos.webp" alt="Produtos com aviso de vencimento"></div>
+        </div>
+        <div class="rec">
+          <div class="txt">
+            <span class="tag">Cartazes</span>
+            <h3>Cartaz e etiqueta prontos</h3>
+            <p>Escolha o modelo (Oferta, Mega Oferta, Black Friday…), o tamanho de A3 a A7 e imprima. Acabou o cartaz no canetão.</p>
+          </div>
+          <div class="cel"><img src="img/cartazes.webp" alt="Tela de cartazes"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dor">
+    <div class="w">
+      <div class="titulo">
+        <span class="tag">Em minutos</span>
+        <h2>Do cadastro ao primeiro jornal no ar</h2>
+        <p class="sub">Um guia passo a passo leva você por tudo, sem precisar de ninguém.</p>
+      </div>
+      <div class="passos">
+        <div>Cadastre o mercado com e-mail e senha</div>
+        <div>Coloque a logo e o endereço da loja</div>
+        <div>Bipe os produtos e ponha o preço</div>
+        <div>Publique e mande o link no WhatsApp</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="planos" id="planos">
+    <div class="w">
+      <div class="titulo">
+        <span class="tag" style="color:var(--yellow)">Planos</span>
+        <h2>Comece com 7 dias grátis, com tudo liberado</h2>
+        <p class="sub">Depois escolha o plano. Preço de lançamento para os primeiros mercados, mantido enquanto você assinar.</p>
+      </div>
+      <div class="ciclo" role="group" aria-label="Forma de pagamento">
+        <button type="button" data-ciclo="mensal" aria-pressed="true">Mensal</button>
+        <button type="button" data-ciclo="anual" aria-pressed="false">Anual · 2 meses grátis</button>
+      </div>
+      <div class="grade">
+        <div class="plano">
+          <h3>Essencial</h3>
+          <div class="preco" data-mensal="97" data-anual="970">R$ 97<small> /mês</small></div>
+          <div class="mes"></div>
+          <ul><li>Jornal de ofertas digital</li><li>QR Code e página de WhatsApp</li><li>Cartazes e etiquetas</li><li>1 loja · 3 pessoas da equipe</li><li class="nao">Controle de validade</li><li class="nao">Relatórios</li></ul>
+          <a class="btn btn-l" data-cta href="#">Testar grátis</a>
+        </div>
+        <div class="plano top">
+          <span class="selo">Mais escolhido</span>
+          <h3>Profissional</h3>
+          <div class="preco" data-mensal="167" data-anual="1670">R$ 167<small> /mês</small></div>
+          <div class="mes"></div>
+          <ul><li>Tudo do Essencial</li><li>Controle de validade e avisos</li><li>Preço automático pelo vencimento</li><li>Jornal por setor e ofertas do dia</li><li>Relatórios de perdas e economia</li><li>Até 3 lojas · equipe ilimitada</li></ul>
+          <a class="btn btn-r" data-cta href="#">Testar grátis</a>
+        </div>
+        <div class="plano">
+          <h3>Rede</h3>
+          <div class="preco" data-mensal="297" data-anual="2970">R$ 297<small> /mês</small></div>
+          <div class="mes"></div>
+          <ul><li>Tudo do Profissional</li><li>Visitas do jornal por dia</li><li>Relatório de sustentabilidade em PDF</li><li>Até 10 lojas</li><li>Suporte prioritário no WhatsApp</li></ul>
+          <a class="btn btn-l" data-cta href="#">Testar grátis</a>
+        </div>
+      </div>
+      <div class="bonus">
+        <span class="tag" style="color:var(--yellow)">Bônus exclusivo do plano anual</span>
+        <p style="font-size:20px;font-weight:700">Kit Implantação VIP por <b>R$ 97</b> <s style="opacity:.6">R$ 297</s></p>
+        <p style="color:rgba(255,255,255,.85)">Nós cadastramos a sua logo, as lojas e montamos o seu primeiro jornal com os seus produtos, mais uma chamada de 30 minutos para tirar dúvidas. Disponível só na hora da assinatura anual.</p>
+      </div>
+      <div class="garantia">
+        <span class="n">7</span>
+        <p><b>Garantia de 7 dias.</b> Assinou e não gostou? Devolvemos 100% do valor, sem perguntas. Cancele quando quiser, sem multa.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="w" style="max-width:820px">
+      <div class="titulo"><span class="tag">Dúvidas</span><h2>Perguntas frequentes</h2></div>
+      <div style="margin-top:24px">
+        <details><summary>Preciso instalar alguma coisa?</summary><p>Não. O ClawMarket funciona no navegador do celular e do computador. Dá para adicionar à tela inicial como um aplicativo.</p></details>
+        <details><summary>O cliente precisa baixar aplicativo?</summary><p>Não. Ele abre o jornal pelo QR Code, pela tag NFC ou pelo link no WhatsApp.</p></details>
+        <details><summary>O ClawMarket muda o preço do caixa?</summary><p>Não. Ele monta o jornal, os cartazes e controla a validade. O preço do caixa continua no sistema do seu mercado.</p></details>
+        <details><summary>Como funciona o teste grátis?</summary><p>São 7 dias com todas as ferramentas, sem cartão. No fim, você escolhe o plano em "Meu plano" e paga pelo Mercado Pago.</p></details>
+        <details><summary>Como pago e como cancelo?</summary><p>Pelo Mercado Pago: mensal no cartão, ou anual à vista ou parcelado. Cancele quando quiser pelo app; o acesso segue até o fim do período pago.</p></details>
+        <details><summary>Meus dados ficam seguros?</summary><p>Sim. Cada mercado só vê os próprios dados, a conexão é cifrada e seguimos a LGPD. Veja a <a href="../#/privacidade" style="color:var(--red)">Política de Privacidade</a>.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="w">
+      <h2>Seu próximo jornal pode estar no ar hoje</h2>
+      <p style="font-size:18px;margin-top:12px;opacity:.9">7 dias grátis, sem cartão, com o guia passo a passo.</p>
+      <a class="btn" data-cta href="#">Cadastrar meu mercado</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="w">
+    <span>© 2026 ClawMarket</span>
+    <span>
+      <a href="../#/termos">Termos</a> · <a href="../#/privacidade">Privacidade</a> · <a href="../#/cookies">Cookies</a> · <a href="../#/assinatura">Assinatura e reembolso</a> · <a href="../#/suporte">Suporte</a>
+    </span>
+  </div>
+</footer>
+<div class="barra-cel"><a class="btn btn-r" data-cta href="#">Começar teste grátis</a></div>
+
+<script>
+// onde fica o app: na demo é o mesmo site; na Hostinger, troque APP pelo endereço do app
+var APP = location.hostname.indexOf('vercel.app') >= 0 || location.hostname === 'localhost' ? location.origin : 'https://claw-marketv2.vercel.app'
+var CADASTRO = APP + '/#/login?novo=1'
+document.querySelectorAll('[data-cta]').forEach(function (a) { if (a.getAttribute('href') !== '#planos') a.href = CADASTRO })
+document.querySelectorAll('a[href^="../#/"]').forEach(function (a) { a.href = APP + '/' + a.getAttribute('href').slice(3) })
+var brl = function (v) { return 'R$ ' + v.toLocaleString('pt-BR') }
+function ciclo(c) {
+  document.querySelectorAll('[data-ciclo]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ciclo === c)) })
+  document.querySelectorAll('.preco').forEach(function (p) {
+    var v = Number(p.dataset[c])
+    p.innerHTML = brl(v) + '<small> ' + (c === 'anual' ? '/ano' : '/mês') + '</small>'
+    p.nextElementSibling.textContent = c === 'anual' ? 'Sai ' + brl(Math.round(v / 12)) + ' por mês' : ''
+  })
+}
+document.querySelectorAll('[data-ciclo]').forEach(function (b) { b.addEventListener('click', function () { ciclo(b.dataset.ciclo) }) })
+</script>
+</body>
+</html>
