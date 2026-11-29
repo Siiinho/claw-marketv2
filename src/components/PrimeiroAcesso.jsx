@@ -10,7 +10,7 @@ import { useGuia, ehDonoDeMercadoNovo } from './Guia'
 // é ele que leva a pessoa pelos passos) e, no fim, até ele fechar o "Tudo pronto"
 export function mostraPrimeiroAcesso(usuario, config) {
   if (!ehDonoDeMercadoNovo(usuario)) return false
-  return !config?.guiaConcluido || !config?.guiaEscondido
+  return !config?.guiaEscondido
 }
 
 export default function PrimeiroAcesso({ compacto = false }) {

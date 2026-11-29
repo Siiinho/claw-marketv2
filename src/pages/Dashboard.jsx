@@ -70,7 +70,7 @@ export default function Dashboard() {
       {nuvemStatus !== 'conectando' && mostraPrimeiroAcesso(usuario, config) && <PrimeiroAcesso />}
 
       {/* conta nova no guia: a tela inicial mostra só os passos; o resto aparece quando terminar */}
-      {guia.aplica && guia.atual && nuvemStatus !== 'erro' ? (
+      {guia.aplica && guia.atual && (guia.ativo || nuvemStatus === 'conectando') ? (
         <p className="flex items-start gap-2 rounded-2xl border border-dashed border-navy/25 bg-white px-4 py-3 text-sm text-ink">
           <Icon name="Lock" size={18} className="mt-0.5 shrink-0 text-navy" />
           <span>Produtos, ofertas, cartazes, relatórios e o resto do ClawMarket abrem quando você terminar os passos acima. É rápido.</span>

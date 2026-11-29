@@ -56,13 +56,17 @@ const GuiaCtx = createContext(SEM_GUIA)
 export const useGuia = () => useContext(GuiaCtx)
 
 export function GuiaProvider({ children }) {
-  const { usuario, config, lotes, salvarConfig, nuvemStatus, toast } = useStore()
+  const { usuario, config, lotes, jornais, salvarConfig, nuvemStatus, toast } = useStore()
   const location = useLocation()
-  const aplica = ehDonoDeMercadoNovo(usuario) && !config.guiaConcluido
+  // contas de antes do guia travado: quem escondeu o guia antigo já usa o sistema, não trava
+  const aplica = ehDonoDeMercadoNovo(usuario) && !config.guiaConcluido && !config.guiaEscondido
   // só trava com os dados em dia: com a nuvem, depois que ela chegou (antes o cadastro pode
   // estar vazio; com erro de conexão ninguém fica preso por um dado que não carregou); sem
   // nuvem nenhuma, os dados deste aparelho já são os certos
-  const pronta = nuvemStatus === 'online' || nuvemStatus === 'desligada'
+  // Depois que a nuvem chegou uma vez, um erro de gravação no meio do caminho não destrava.
+  const [carregou, setCarregou] = useState(false)
+  useEffect(() => { if (nuvemStatus === 'online') setCarregou(true) }, [nuvemStatus])
+  const pronta = carregou || nuvemStatus === 'online' || nuvemStatus === 'desligada'
 
   // o jornal está no ar? (o mesmo que o cliente vê; confere de novo ao voltar para o início)
   const [noAr, setNoAr] = useState(false)
@@ -77,7 +81,8 @@ export function GuiaProvider({ children }) {
   }, [aplica, noInicio])
 
   const chave = (k) => `guia${k[0].toUpperCase()}${k.slice(1)}`
-  const marcar = useCallback((k) => { if (!config[chave(k)]) salvarConfig({ [chave(k)]: true }) }, [config, salvarConfig])
+  // só grava as marcas do guia para quem está nele (o Bengala e as contas antigas ficam como estão)
+  const marcar = useCallback((k) => { if (aplica && !config[chave(k)]) salvarConfig({ [chave(k)]: true }) }, [aplica, config, salvarConfig])
   useEffect(() => { if (aplica && noAr && !config.guiaPublicou) salvarConfig({ guiaPublicou: true }) }, [aplica, noAr, config.guiaPublicou, salvarConfig])
 
   const m = config.mercado || {}
@@ -86,7 +91,7 @@ export function GuiaProvider({ children }) {
     marca: !!nomeMercado && (!!m.logo || !!config.guiaSemLogo),
     loja: lojaCompleta(m.lojas),
     equipe: !!config.guiaEquipe,
-    publicou: noAr || !!config.guiaPublicou,
+    publicou: noAr || !!config.guiaPublicou || (jornais || []).length > 0,
     validade: !!config.guiaValidade || (lotes || []).length > 0,
     divulgou: !!config.guiaDivulgou,
   }
@@ -146,7 +151,8 @@ export function useHolofote(alvos, ligado) {
       setAchou(!!el)
       if (!el) return
       el.classList.add('guia-alvo')
-      const chaveAlvo = `${lista}:${el.dataset.guia}`
+      // rola só na chegada do passo: mudar de alvo enquanto a pessoa digita não pula a tela
+      const chaveAlvo = lista
       if (rolou.current !== chaveAlvo) {
         rolou.current = chaveAlvo
         el.scrollIntoView({ block: 'center', behavior: 'smooth' })
