@@ -82,7 +82,7 @@ function Cena({ cena, ativo }) {
         <div className="cmv-centro">
           <div className="cmv-logo"><SimboloClawMarket tamanho={84} /></div>
           <p className="cmv-g">{t('Seu mercado', 0.1)}{t('com jornal digital', 0.35)}{t('hoje.', 0.6, 'cmv-tom')}</p>
-          <a href="#/login?novo=1" className="cmv-botao cmv-sobe" style={{ animationDelay: '1s' }} onClick={(e) => e.stopPropagation()}>Cadastrar meu mercado</a>
+          <a href={`${import.meta.env.BASE_URL}vendas/`} className="cmv-botao cmv-sobe" style={{ animationDelay: '1s', position: 'relative', zIndex: 5 }} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>Conhecer o ClawMarket</a>
           <p className="cmv-sub">{t('Cadastro em 5 minutos. Funciona no celular e no PC.', 1.3)}</p>
         </div>
       )
