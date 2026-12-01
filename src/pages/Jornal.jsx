@@ -3,6 +3,7 @@ import { useStore } from '../store/StoreContext'
 import { Icon, ProdutoThumb, EmptyState, Botao, Campo, inputCls, Modal, Secao, Rotulo, Escolha, ImagemSetor } from '../components/ui'
 import ScannerJornal from '../components/ScannerJornal'
 import CentralArtes from '../components/CentralArtes'
+import BannerDivulgacao from '../components/BannerDivulgacao'
 import {
   SETORES, setorById, formatBRL, MERCADO_ENCARTE,
   percentDesc, dataISOmaisDias, SELOS_OFERTA, plural, paraNumero,
@@ -448,7 +449,7 @@ export default function Jornal() {
     }
   }
   // Editar: volta ao gerador com os produtos, preços, campanha e período daquele jornal.
-  const editarJornal = (jornal) => {
+  const editarJornal = (jornal, { adicionar = false } = {}) => {
     editandoId.current = jornal.id
     remessa.forEach((p) => salvarProduto({ id: p.id, remessaPor: null, remessaEm: null }))
     const base = Date.now()
@@ -470,9 +471,11 @@ export default function Jornal() {
     if (jornal.escalaLogo) setEscalaLogo(jornal.escalaLogo)
     setAcabouDePublicar(false)
     setTela('montar')
-    irPara(1)
+    // "Pôr mais produtos": abre direto no passo de bipar, com os produtos do jornal já na lista
+    if (adicionar) { irPara(0); focarBusca() } else irPara(1)
     const faltam = (jornal.produtos || []).length - lista.length
-    toast(faltam > 0 ? `Jornal aberto para editar. ${plural(faltam, 'produto não existe', 'produtos não existem')} mais no cadastro.` : 'Jornal aberto para editar. Mude o que precisar e publique de novo.')
+    const aviso = adicionar ? 'Bipe ou procure os produtos novos. Os que já estavam continuam na lista.' : 'Mude o que precisar e publique de novo.'
+    toast(faltam > 0 ? `Jornal aberto para editar. ${plural(faltam, 'produto não existe', 'produtos não existem')} mais no cadastro.` : `Jornal aberto para editar. ${aviso}`)
   }
 
   // Tira do site as ofertas de um jornal salvo (o resto do site continua). O jornal fica no histórico.
@@ -674,6 +677,7 @@ export default function Jornal() {
           <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2 text-sm">
             <button type="button" data-guia="jornal-salvos" onClick={() => setTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
             <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="ExternalLink" size={16} /> Ver o site do cliente</a>
+            <button type="button" onClick={() => setTela('divulgar')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="QrCode" size={16} /> Banners de divulgação</button>
           </p>
         </div>
       )}
@@ -681,6 +685,9 @@ export default function Jornal() {
       {/* ============ 2. PREÇO E SELO ============ */}
       {tela === 'montar' && passo === 1 && (
         <div className="mx-auto max-w-4xl space-y-4">
+          <button type="button" onClick={irParaScanner} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-navy/40 bg-white px-4 text-base font-bold text-navy hover:border-navy hover:bg-cream">
+            <Icon name="PackagePlus" size={19} /> Pôr mais produtos neste jornal
+          </button>
           <Secao>
             {remessa.length > 1 && (
               <label className="mb-3 flex flex-wrap items-center gap-2 border-b border-ink-soft/10 pb-3 text-sm font-bold text-ink">
@@ -829,6 +836,7 @@ export default function Jornal() {
                   <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 border-navy/40 bg-white text-sm font-bold text-navy hover:bg-cream"><Icon name="ExternalLink" size={17} /> Ver como o cliente vê</a>
                   <Botao variante="contorno" className="min-h-12" onClick={() => setTela('historico')}><Icon name="History" size={17} /> Ver jornais salvos ({jornais.length})</Botao>
                   <Botao variante="contorno" className="min-h-12" onClick={() => setTela('artes')}><Icon name="Images" size={17} /> Artes para redes sociais</Botao>
+                  <Botao variante="contorno" className="min-h-12" onClick={() => setTela('divulgar')}><Icon name="QrCode" size={17} /> Banners de divulgação com QR</Botao>
                   <Botao variante="escuro" className="min-h-12" onClick={comecarOutro}><Icon name="FilePlus2" size={17} /> Começar outro jornal</Botao>
                   <button type="button" onClick={() => setAcabouDePublicar(false)} className="min-h-10 text-sm font-semibold text-navy hover:underline">Corrigir e publicar de novo</button>
                 </div>
@@ -955,6 +963,9 @@ export default function Jornal() {
         </div>
       )}
 
+      {/* ============ BANNERS DE DIVULGAÇÃO (logo, endereço e QR do mercado) ============ */}
+      {tela === 'divulgar' && <BannerDivulgacao toast={toast} />}
+
       {/* ============ ARTES (Feed, Stories, TV, post) ============ */}
       {tela === 'artes' && (
         <CentralArtes
@@ -977,15 +988,15 @@ export default function Jornal() {
 
       {/* ============ HISTÓRICO ============ */}
       {tela === 'historico' && (
-        <Secao acao={<Botao variante="contorno" onClick={() => setConfirmarLimpar(true)}><Icon name="Eraser" size={15} /> Tirar tudo do site</Botao>} titulo="Jornais salvos" descricao="Ver: abre o jornal. Editar: volta ao gerador com esses produtos e preços. Desativar: o site mostra &quot;Ajustando ofertas&quot; nesse setor até você ativar de novo. Lixeira: apaga daqui.">
+        <Secao acao={<Botao variante="contorno" onClick={() => setConfirmarLimpar(true)}><Icon name="Eraser" size={15} /> Tirar tudo do site</Botao>} titulo="Jornais salvos" descricao="Ver: abre o jornal. Editar: volta ao gerador com esses produtos e preços. Mais produtos (caixa com +): abre o bipe para pôr produtos novos nesse jornal. Desativar: o site mostra &quot;Ajustando ofertas&quot; nesse setor até você ativar de novo. Lixeira: apaga daqui.">
           {jornais.length === 0 ? (
             <EmptyState icon="History" titulo="Nenhum jornal salvo" descricao="Ao publicar ou imprimir, o jornal aparece aqui." />
           ) : (
             <ul className="divide-y divide-ink-soft/10">
               {jornais.map((jornal) => (
-                <li key={jornal.id} className="flex min-w-0 items-center gap-3 py-3">
+                <li key={jornal.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream-200 text-navy"><Icon name="Newspaper" size={19} /></span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-[10rem] flex-1">
                     <span className="block truncate text-base font-bold text-ink">{jornal.tipo === 'setor' && jornal.setor ? setorById(jornal.setor).nome : jornal.tipo === 'estrela' ? 'Jornal da estrela' : 'Jornal geral'}</span>
                     <span className="block text-sm text-ink-soft">
                       {noArIds && (estaNoAr(jornal)
@@ -994,8 +1005,10 @@ export default function Jornal() {
                       {plural(jornal.totalItens, 'produto', 'produtos')} · {new Date(jornal.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
                     </span>
                   </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
                   <Botao variante="contorno" className="shrink-0 px-3" onClick={() => setJornalVendo(jornal)} aria-label={`Ver ${jornal.titulo}`}><Icon name="Eye" size={15} /> <span className="hidden sm:inline">Ver</span></Botao>
                   <Botao variante="contorno" className="shrink-0 px-3" onClick={() => editarJornal(jornal)} aria-label={`Editar ${jornal.titulo}`}><Icon name="Pencil" size={15} /> <span className="hidden sm:inline">Editar</span></Botao>
+                  <Botao variante="contorno" className="shrink-0 px-3" onClick={() => editarJornal(jornal, { adicionar: true })} aria-label={`Pôr mais produtos em ${jornal.titulo}`} title="Pôr mais produtos neste jornal"><Icon name="PackagePlus" size={15} /> <span className="hidden sm:inline">Mais produtos</span></Botao>
                   {(() => {
                     const setores = setoresDoJornal(jornal)
                     const desativado = setores.length > 0 && setores.every((s) => pausados.includes(s))
@@ -1006,6 +1019,7 @@ export default function Jornal() {
                     )
                   })()}
                   <button type="button" onClick={() => setJornalApagar(jornal)} aria-label={`Apagar ${jornal.titulo}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-critical/10 hover:text-critical"><Icon name="Trash2" size={16} /></button>
+                  </span>
                 </li>
               ))}
             </ul>
