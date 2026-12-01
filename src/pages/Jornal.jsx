@@ -10,7 +10,7 @@ import {
 import { publicarEncarte, lerEncartePublicado, lerEncarteNoAr, lerFundoTemplate, salvarFundoTemplate, prepararFundoTemplate, enviarEncarteAoSite, atualizarPausadosNoSite, statusSiteEncarte, linkDoEncarte, lerSenhaPublicacao, salvarSenhaPublicacao } from '../lib/encartePublico'
 import { remessaDe, precoNoJornal, itensDoDestino, montarPublicacao } from '../lib/remessa'
 import { marcaPublica } from '../lib/marca'
-import { caminhoDoMercado, mercadoDoLogin } from '../lib/nuvem'
+import { caminhoDoMercado, mercadoDoLogin, subirFotoDoJornal } from '../lib/nuvem'
 import { ehDonoDeMercadoNovo } from '../components/Guia'
 import SeletorTema from '../components/SeletorTema'
 import SeletorSelo, { BotaoAplicarTodos } from '../components/SeletorSelo'
@@ -70,6 +70,18 @@ const PASSOS = [
   { titulo: 'Campanha', ajuda: 'Escolha a campanha e depois onde o jornal vai aparecer.' },
   { titulo: 'Publicar', ajuda: 'Confira, publique no site do cliente e imprima.' },
 ]
+
+// Sobe para a nuvem as fotos que estão como texto (data:image) e devolve foto -> link.
+async function linksDasFotos(itens) {
+  const fotos = [...new Set(itens.map((p) => p?.imagem).filter((f) => String(f || '').startsWith('data:image/')))]
+  const links = new Map()
+  for (let i = 0; i < fotos.length; i += 4) {
+    const lote = fotos.slice(i, i + 4)
+    const urls = await Promise.all(lote.map((f) => subirFotoDoJornal(f)))
+    lote.forEach((f, k) => { if (urls[k]) links.set(f, urls[k]) })
+  }
+  return links
+}
 
 export default function Jornal() {
   const store = useStore()
@@ -349,7 +361,12 @@ export default function Jornal() {
     setPublicando(true)
     try {
       const noAr = await lerEncarteNoAr()
-      const montado = montarPublicacao({ noAr, itens: itensArte, destino, tema: temaId, fundo, periodoDe: validadeDe, periodoAte: validadeAte, layout, escalaLogo, trocarTudo, retirar: [...retirarIds] })
+      const montadoBruto = montarPublicacao({ noAr, itens: itensArte, destino, tema: temaId, fundo, periodoDe: validadeDe, periodoAte: validadeAte, layout, escalaLogo, trocarTudo, retirar: [...retirarIds] })
+      // fotos guardadas como texto viram link da nuvem: o jornal fica leve e chega ao site
+      const links = await linksDasFotos([...(montadoBruto.itens || []), ...itensArte])
+      const leve = (p) => (links.has(p.imagem) ? { ...p, imagem: links.get(p.imagem) } : p)
+      const montado = { ...montadoBruto, itens: (montadoBruto.itens || []).map(leve) }
+      produtos.filter((p) => links.has(p.imagem)).forEach((p) => salvarProduto({ id: p.id, imagem: links.get(p.imagem) }))
       const dados = {
         ...montado,
         titulo: destino === 'geral' ? titulo : noAr?.titulo || titulo,
@@ -373,7 +390,8 @@ export default function Jornal() {
         itensJornal.forEach((p) => salvarProduto({ id: p.id, encarteMercadoDia: diaEstrela }))
       }
       if (editandoId.current) { excluirJornal(editandoId.current); editandoId.current = null }
-      salvarJornal(criarSnapshot())
+      const snap = criarSnapshot()
+      salvarJornal({ ...snap, produtos: (snap.produtos || []).map(leve) })
       setNoArIds(new Set((montado.itens || []).map((p) => `${p.setor}:${p.id}`)))
       setRetirarIds(new Set())
       setAcabouDePublicar(true)

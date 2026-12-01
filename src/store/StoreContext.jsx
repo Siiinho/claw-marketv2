@@ -9,7 +9,7 @@ import {
 } from '../data/seed'
 import { uid, statusValidade, paraNumero } from '../lib/utils'
 import { restaurarImagensSalvas } from '../lib/produtoApi'
-import {
+import { lerItemNuvem,
   nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite,
   listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem,
 } from '../lib/nuvem'
@@ -400,7 +400,15 @@ export function StoreProvider({ children }) {
         pronta.current = true
         setNuvemStatus('online')
         listarPerfisNuvem().then((perfis) => { if (ativo) setContas(perfis) }).catch(() => {})
-        parar = assinarNuvem((l) => {
+        parar = assinarNuvem(async (aviso) => {
+          let l = aviso
+          // Linha grande demais: o aviso chega sem os dados. Busca a linha no banco em vez de
+          // tratar como vazia (antes isso apagava o jornal salvo e zerava o cadastro).
+          if (!l.excluido && (l.dados == null || typeof l.dados !== 'object')) {
+            const cheia = await lerItemNuvem(l.colecao, l.id).catch(() => null)
+            if (!ativo || !cheia) return
+            l = { ...l, dados: cheia.dados, excluido: cheia.excluido }
+          }
           const chave = `${l.colecao}:${l.id}`
           const json = l.excluido ? null : JSON.stringify(l.dados)
           if (espelho.current.get(chave) === json) return // eco da própria gravação
@@ -507,7 +515,7 @@ export function StoreProvider({ children }) {
       // Apagado aqui: marca como excluído na nuvem.
       for (const [chave, json] of mapa) {
         const colecao = chave.slice(0, chave.indexOf(':'))
-        if (json !== null && COLECOES_LISTA.includes(colecao) && !atuais.has(chave)) {
+        if (typeof json === 'string' && COLECOES_LISTA.includes(colecao) && !atuais.has(chave)) {
           linhas.push({ colecao, id: chave.slice(colecao.length + 1), dados: null, excluido: true })
           mapa.set(chave, null)
         }
