@@ -11,6 +11,7 @@ import { LOJAS } from '../data/seed'
 import { MarcaContexto, useMarca, LogoOuNome } from '../lib/marca'
 import logoPadrao from '../assets/logo.png'
 import { useListaCompras } from './EncarteDigital'
+import FogoAba from '../components/FogoAba'
 
 // Protótipo: o encarte publicado para folhear como um jornal de verdade. As páginas são as mesmas do
 // encarte (big idea, fundo da campanha e rodapé oficial), em qualquer layout. O cliente toca no produto,
@@ -531,26 +532,8 @@ export default function FolhearEncarte() {
           @keyframes cm-tomba { 0%, 100% { rotate: 0deg } 50% { rotate: -5deg } }
           .cm-carrinho-item { animation: cm-rola 2.6s ease-in-out infinite }
           @keyframes cm-rola { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(3px) } }
-          /* fogo contornando a aba "Ofertas de hoje": borda em brasa que pulsa + chamas na beirada de cima */
-          .cm-aba-fogo { position: relative; isolation: isolate; overflow: visible }
-          .cm-aba-fogo::before { content: ""; position: absolute; inset: -2px -2px 0; border-radius: 18px 18px 0 0; padding: 2.5px 2.5px 0; z-index: -1; pointer-events: none;
-            background: linear-gradient(90deg, #ff3d00, #ffb300, #ff6d00, #ffd54f, #ff3d00) 0 0 / 300% 100%;
-            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-            filter: drop-shadow(0 0 4px rgba(255,120,0,.9)); animation: cm-brasa 2.4s linear infinite, cm-brilha 1.1s ease-in-out infinite alternate }
-          .cm-chamas { position: absolute; left: 4px; right: 4px; top: -15px; height: 18px; pointer-events: none; z-index: -1;
-            background:
-              radial-gradient(6px 13px at 6% 100%, #ffd54f 0 40%, #ff6d00 60%, transparent 75%),
-              radial-gradient(7px 17px at 20% 100%, #ffe082 0 35%, #ff3d00 62%, transparent 76%),
-              radial-gradient(6px 12px at 35% 100%, #ffd54f 0 40%, #ff6d00 60%, transparent 75%),
-              radial-gradient(8px 18px at 50% 100%, #ffe082 0 35%, #ff3d00 62%, transparent 76%),
-              radial-gradient(6px 13px at 65% 100%, #ffd54f 0 40%, #ff6d00 60%, transparent 75%),
-              radial-gradient(7px 17px at 80% 100%, #ffe082 0 35%, #ff3d00 62%, transparent 76%),
-              radial-gradient(6px 12px at 94% 100%, #ffd54f 0 40%, #ff6d00 60%, transparent 75%);
-            transform-origin: bottom; filter: blur(.4px) drop-shadow(0 0 3px rgba(255,90,0,.8)); animation: cm-chama .55s ease-in-out infinite alternate; will-change: transform }
-          @keyframes cm-brasa { to { background-position: 300% 0 } }
-          @keyframes cm-brilha { from { filter: drop-shadow(0 0 3px rgba(255,110,0,.7)) } to { filter: drop-shadow(0 0 8px rgba(255,150,0,1)) } }
-          @keyframes cm-chama { 0% { transform: scaleY(.85) skewX(-4deg); opacity: .85 } 50% { transform: scaleY(1.1) skewX(3deg); opacity: 1 } 100% { transform: scaleY(.95) skewX(-2deg) translateY(-1px); opacity: .9 } }
-          @media (prefers-reduced-motion: reduce) { .cm-aba-fogo::before, .cm-chamas { animation: none } }
+          /* fogo de verdade em volta da aba "Ofertas de hoje" (components/FogoAba) */
+          .cm-aba-fogo { position: relative; isolation: isolate; overflow: visible; box-shadow: 0 0 10px rgba(255,110,0,.55) }
           .cm-troca-d { transform-origin: left center; animation: cm-troca-d .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
           .cm-troca-e { transform-origin: right center; animation: cm-troca-e .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
           @keyframes cm-troca-d { from { opacity: .35; transform: perspective(1600px) rotateY(-62deg) } 60% { opacity: 1 } }
@@ -579,11 +562,11 @@ export default function FolhearEncarte() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
             {/* abas presas no topo do jornal: layout (protótipo) e a página */}
-            <div className="flex h-14 items-end gap-1.5 overflow-x-auto px-0.5 transition-[width] duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: larguraAberta }}>
+            <div className="flex h-[66px] items-end gap-1.5 overflow-x-auto px-2.5 transition-[width] duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: larguraAberta }}>
               {abas.map((a) => (
                 <button key={a.id} type="button" onClick={(e) => { setAba(a.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }} aria-pressed={aba === a.id}
                   className={`${a.id === MERCADO_ENCARTE.id ? 'cm-aba-fogo ' : ''}shrink-0 whitespace-nowrap rounded-t-2xl border border-b-0 px-3.5 text-[13px] font-bold backdrop-blur-xl backdrop-saturate-150 transition-[background-color,height,color,transform] duration-200 ease-out active:scale-[.96] ${aba === a.id ? 'h-10 border-white/70 bg-white/80 text-[#111] shadow-[inset_0_1px_0_rgba(255,255,255,.9)]' : 'h-9 border-white/25 bg-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:bg-white/25'}`}>
-                  {a.id === MERCADO_ENCARTE.id && <><span aria-hidden="true" className="cm-chamas" /><span aria-hidden="true" className="mr-1 text-[#d81e29]">★</span></>}{a.nome} {a.ajuste ? <Icon name="Wrench" size={13} className={`inline ${aba === a.id ? 'text-[#b3261e]' : 'text-white/80'}`} aria-label="ajustando" /> : <span className={aba === a.id ? 'text-[#555]' : 'text-white/75'}>{a.n}</span>}
+                  {a.id === MERCADO_ENCARTE.id && <><FogoAba /><span aria-hidden="true" className="mr-1 text-[#d81e29]">★</span></>}{a.nome} {a.ajuste ? <Icon name="Wrench" size={13} className={`inline ${aba === a.id ? 'text-[#b3261e]' : 'text-white/80'}`} aria-label="ajustando" /> : <span className={aba === a.id ? 'text-[#555]' : 'text-white/75'}>{a.n}</span>}
                 </button>
               ))}
             </div>
