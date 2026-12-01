@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, StatusBadge, ProdutoThumb, Botao, inputCls, Secao, Campo } from '../components/ui'
@@ -9,11 +9,12 @@ import FotoGoogle from '../components/FotoGoogle'
 import SugestoesNome from '../components/SugestoesNome'
 import { ehBuscaPorNome, useBuscaNome } from '../lib/useBuscaNome'
 
-import { buscarProdutoBengala } from '../lib/catalogoBengala'
+import { buscarProdutoBengala, preCarregarCatalogos } from '../lib/catalogoBengala'
 import { useLeitorCamera } from '../lib/useLeitorCamera'
 import { buscarImagemProduto, buscarProdutoAutomatizado, imagemProdutoPrecisaTratamento, prepararProdutoParaJornal } from '../lib/produtoApi'
 
 export default function Scanner() {
+  useEffect(() => { preCarregarCatalogos() }, [])
   const navigate = useNavigate()
   const guia = useGuia()
   const {

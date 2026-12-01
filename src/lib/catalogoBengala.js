@@ -47,32 +47,60 @@ export const ehFotoDaPastaLocal = (url) => String(url || '').startsWith('/api/im
 
 async function existeFoto(url) {
   try {
-    const r = await fetch(url, { method: 'HEAD', cache: 'no-store' })
+    const r = await fetch(url, { method: 'HEAD' })
     return r.ok && (r.headers.get('content-type') || '').startsWith('image/')
   } catch (_) {
     return false
   }
 }
 
-// Endereço da foto do produto, se ela existir na pasta de imagens (confere uma vez por código).
+// Fotos já achadas ficam guardadas no aparelho: bipar de novo o mesmo código não pergunta outra vez.
+const CHAVE_FOTOS = 'cm-fotos-catalogo-v1'
+let fotosGuardadas = null
+function lerFotosGuardadas() {
+  if (fotosGuardadas) return fotosGuardadas
+  try { fotosGuardadas = JSON.parse(globalThis.localStorage?.getItem(CHAVE_FOTOS) || '{}') || {} } catch (_) { fotosGuardadas = {} }
+  return fotosGuardadas
+}
+function guardarFoto(codigo, url) {
+  const todas = lerFotosGuardadas()
+  todas[codigo] = url
+  const chaves = Object.keys(todas)
+  if (chaves.length > 3000) for (const k of chaves.slice(0, chaves.length - 3000)) delete todas[k]
+  try { globalThis.localStorage?.setItem(CHAVE_FOTOS, JSON.stringify(todas)) } catch (_) { /* sem espaço: só não guarda */ }
+}
+
+// Endereço da foto do produto, se ela existir na pasta de imagens. Pergunta a todas as pastas e
+// formatos ao mesmo tempo (antes era um de cada vez) e fica com a primeira na ordem de preferência.
 export async function fotoDoCatalogo(codigo) {
   const c = somenteDigitos(codigo)
   if (!c || typeof fetch !== 'function' || globalThis.location?.protocol === 'file:') return null
   if (fotoConferida.has(c)) return fotoConferida.get(c)
-  const tentativa = (async () => {
-    for (const pasta of PASTAS_FOTOS) {
-      const nomes = c.length < 13 ? [c, c.padStart(13, '0')] : [c]
-      for (const nome of nomes) {
-        for (const ext of pasta.startsWith('/api/') ? ['jpg'] : ['jpg', 'png', 'webp']) {
-          const url = `${pasta}/${nome}.${ext}`
-          if (await existeFoto(url)) return url
-        }
-      }
+  const guardada = lerFotosGuardadas()[c]
+  if (guardada) { fotoConferida.set(c, Promise.resolve(guardada)); return guardada }
+  const urls = []
+  for (const pasta of PASTAS_FOTOS) {
+    const nomes = c.length < 13 ? [c, c.padStart(13, '0')] : [c]
+    for (const nome of nomes) {
+      for (const ext of pasta.startsWith('/api/') ? ['jpg'] : ['jpg', 'png', 'webp']) urls.push(`${pasta}/${nome}.${ext}`)
     }
+  }
+  const tentativa = (async () => {
+    const respostas = urls.map((url) => existeFoto(url))
+    for (let i = 0; i < urls.length; i += 1) {
+      if (await respostas[i]) { guardarFoto(c, urls[i]); return urls[i] }
+    }
+    fotoConferida.delete(c) // sem foto agora: pode aparecer depois (o PC envia mais fotos)
     return null
   })()
   fotoConferida.set(c, tentativa)
   return tentativa
+}
+
+// Começa a baixar os catálogos antes do primeiro bipe (a tela do scanner chama ao abrir).
+export function preCarregarCatalogos() {
+  carregarCatalogo().catch(() => { catalogoPromise = null })
+  carregarBase()
 }
 
 async function buscarNaBase(codigoBarras) {
@@ -94,14 +122,25 @@ async function buscarNaBase(codigoBarras) {
   }
 }
 
-export async function buscarProdutoBengala(codigo) {
+// Só os dados do produto (nome, setor, preço da loja), sem esperar a foto.
+export async function dadosProdutoBengala(codigo) {
   const codigoBarras = somenteDigitos(codigo)
   if (!codigoBarras) return null
   const catalogo = await carregarCatalogo()
-  const produto = catalogo.get(codigoBarras) || catalogo.get(codigoBarras.padStart(13, '0')) || await buscarNaBase(codigoBarras)
+  return catalogo.get(codigoBarras) || catalogo.get(codigoBarras.padStart(13, '0')) || await buscarNaBase(codigoBarras)
+}
+
+export const comFotoDoCatalogo = (produto, imagem) => (imagem ? { ...produto, imagem, imagemOrigem: 'catalogo', imagemOrigemNome: 'Banco de imagens do mercado', imagemAprovada: true } : produto)
+
+export async function buscarProdutoBengala(codigo) {
+  const codigoBarras = somenteDigitos(codigo)
+  if (!codigoBarras) return null
+  const fotoPeloCodigo = fotoDoCatalogo(codigoBarras) // em paralelo com o catálogo
+  const produto = await dadosProdutoBengala(codigoBarras)
   if (!produto) return null
-  const imagem = await fotoDoCatalogo(produto.codigoBarras || codigoBarras)
-  return imagem ? { ...produto, imagem, imagemOrigem: 'catalogo', imagemOrigemNome: 'Banco de imagens do mercado', imagemAprovada: true } : produto
+  const outro = somenteDigitos(produto.codigoBarras)
+  const imagem = (await fotoPeloCodigo) || (outro && outro !== codigoBarras ? await fotoDoCatalogo(outro) : null)
+  return comFotoDoCatalogo(produto, imagem)
 }
 
 // Códigos da mercadologia da loja que têm foto na base: são as fotos que o PC envia à nuvem

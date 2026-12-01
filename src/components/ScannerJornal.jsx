@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/StoreContext'
-import { buscarProdutoBengala } from '../lib/catalogoBengala'
+import { comFotoDoCatalogo, dadosProdutoBengala, fotoDoCatalogo, preCarregarCatalogos } from '../lib/catalogoBengala'
 import { ehBuscaPorNome, useBuscaNome } from '../lib/useBuscaNome'
 import { buscarImagemProduto, buscarProdutoAutomatizado } from '../lib/produtoApi'
 import { naRemessa } from '../lib/remessa'
@@ -35,6 +35,8 @@ export default function ScannerJornal() {
   const busca = useBuscaNome(codigo, produtos)
   const { porNome, sugestoes, procurandoNome, destaque, setDestaque } = busca
   const [abrindo, setAbrindo] = useState(null) // código escolhido na lista, até o produto abrir
+  const buscaAtual = useRef(0)
+  useEffect(() => { preCarregarCatalogos() }, [])
 
   const adicionar = (produto) => {
     const jaEstava = naRemessa(produto, usuario?.id)
@@ -65,6 +67,9 @@ export default function ScannerJornal() {
     if (buscando) return
     setBuscando(true)
     setRascunho(null)
+    const id = buscaAtual.current + 1
+    buscaAtual.current = id
+    let mostrou = false
     try {
       const existente = produtos.find((produto) => codigoLimpo(produto.codigoBarras) === c)
       if (existente) {
@@ -72,13 +77,10 @@ export default function ScannerJornal() {
         return
       }
 
-      const local = await buscarProdutoBengala(c)
-      // com a foto do banco de imagens do mercado, não gasta crédito buscando foto fora
-      const fotoLocal = local?.imagem ? { imagem: local.imagem, origem: 'catalogo', origemNome: local.imagemOrigemNome } : null
-      const automatizado = fotoLocal ? null : await buscarProdutoAutomatizado(c, local)
-      const base = automatizado?.produto || local
-      const foto = fotoLocal || automatizado?.foto || (base ? await buscarImagemProduto(base, { ignorarBackend: true }) : null)
-      setRascunho({
+      // dados e foto do banco do mercado ao mesmo tempo
+      const fotoPeloCodigo = fotoDoCatalogo(c)
+      const dados = await dadosProdutoBengala(c)
+      const montar = (base, foto) => ({
         ...rascunhoVazio(c),
         ...(base || {}),
         codigoBarras: c,
@@ -94,12 +96,34 @@ export default function ScannerJornal() {
         imagemAltaResolucao: foto?.imagemAltaResolucao ?? null,
         imagemCachePermanente: Boolean(foto?.imagemCachePermanente),
       })
+      // Produto do mercado: abre na hora com nome e preço; a foto entra quando chegar.
+      if (dados) {
+        setRascunho(montar(dados, null))
+        setBuscando(false)
+        mostrou = true
+      }
+      const outro = codigoLimpo(dados?.codigoBarras)
+      const urlLocal = (await fotoPeloCodigo) || (outro && outro !== c ? await fotoDoCatalogo(outro) : null)
+      const local = dados ? comFotoDoCatalogo(dados, urlLocal) : null
+      // com a foto do banco de imagens do mercado, não gasta crédito buscando foto fora
+      const fotoLocal = local?.imagem ? { imagem: local.imagem, origem: 'catalogo', origemNome: local.imagemOrigemNome } : null
+      const automatizado = fotoLocal ? null : await buscarProdutoAutomatizado(c, local)
+      const base = automatizado?.produto || local
+      const foto = fotoLocal || automatizado?.foto || (base ? await buscarImagemProduto(base, { ignorarBackend: true }) : null)
+      if (buscaAtual.current !== id) return // já bipou outro código
+      if (dados) {
+        // só completa a foto: o que a pessoa já digitou no formulário fica
+        if (foto?.imagem) setRascunho((atual) => (atual && atual.codigoBarras === c ? { ...atual, ...montar(atual, foto), nome: atual.nome } : atual))
+        return
+      }
+      setRascunho(montar(base, foto))
       if (!base) toast('Código não cadastrado. Complete os dados abaixo.', 'info')
     } catch (_) {
+      if (mostrou || buscaAtual.current !== id) return // o produto já está na tela; só a foto falhou
       setRascunho(rascunhoVazio(c))
       toast('Complete o cadastro para pôr no jornal.', 'info')
     } finally {
-      setBuscando(false)
+      if (buscaAtual.current === id) setBuscando(false)
     }
   }
 
