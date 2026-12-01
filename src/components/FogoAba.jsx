@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 // pequeno. As chamas nascem na borda de cima e nas laterais da aba e sobem tremulando; o miolo
 // fica limpo para o texto. Pausa fora da tela e fica parado para quem prefere menos movimento.
 const ESCALA = 2 // cada célula do fogo vira 2x2 pixels (mais leve e com cara de chama)
-const ALTO = 22 // espaço acima da aba para as chamas subirem (px)
+const ALTO = 30 // espaço acima da aba para as chamas subirem (px)
 const LADO = 8 // espaço de cada lado (px)
 const PALETA = (() => {
   const cores = [
@@ -28,7 +28,7 @@ export default function FogoAba() {
     const aba = canvas?.parentElement
     if (!canvas || !aba) return undefined
     const parado = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    let W = 0, H = 0, calor = null, img = null, ctx = null, quadro = 0, visivel = true, ultimo = 0
+    let W = 0, H = 0, calor = null, img = null, ctx = null, quadro = 0, visivel = true, ultimo = 0, fase = 0
     const medir = () => {
       const r = aba.getBoundingClientRect()
       W = Math.max(8, Math.round((r.width + LADO * 2) / ESCALA))
@@ -44,7 +44,11 @@ export default function FogoAba() {
     const passo = () => {
       const a = x0(), b = x1(), t = y0()
       // fontes de calor: beirada de cima e laterais, com um pouco de falha para tremular
-      for (let x = a; x <= b; x += 1) calor[t * W + x] = Math.random() < 0.6 ? 30 + (Math.random() * 7 | 0) : 12 + (Math.random() * 10 | 0)
+      fase += 0.18
+      for (let x = a; x <= b; x += 1) {
+        const onda = Math.sin(x * 0.55 + fase) * 0.5 + Math.sin(x * 0.23 - fase * 1.7) * 0.5
+        calor[t * W + x] = Math.max(0, Math.min(36, Math.round(26 + onda * 9 + (Math.random() * 6 - 3))))
+      }
       for (let y = t; y < H; y += 1) { calor[y * W + a] = 22 + (Math.random() * 12 | 0); calor[y * W + b] = 22 + (Math.random() * 12 | 0) }
       // o calor sobe e esfria, puxado de leve para os lados
       for (let y = 1; y < H; y += 1) {
@@ -52,7 +56,8 @@ export default function FogoAba() {
           const v = calor[y * W + x]
           const r = Math.random() * 3 | 0
           const dx = Math.min(W - 1, Math.max(0, x - r + 1))
-          calor[(y - 1) * W + dx] = Math.max(0, v - 1 - (r & 1) - (Math.random() < 0.55 ? 1 : 0))
+          const topo = y < t * 0.55 ? 1 : 0
+          calor[(y - 1) * W + dx] = Math.max(0, v - 1 - (r & 1) - (Math.random() < 0.55 ? 1 : 0) - topo)
         }
       }
       // o miolo da aba fica limpo (o texto precisa ser lido)
@@ -82,6 +87,6 @@ export default function FogoAba() {
   }, [])
   return (
     <canvas ref={ref} aria-hidden="true"
-      style={{ position: 'absolute', left: -LADO, right: -LADO, top: -ALTO, bottom: 0, width: `calc(100% + ${LADO * 2}px)`, height: `calc(100% + ${ALTO}px)`, pointerEvents: 'none', zIndex: -1, filter: 'blur(.9px) saturate(1.25)', mixBlendMode: 'screen' }} />
+      style={{ position: 'absolute', left: -LADO, right: -LADO, top: -ALTO, bottom: 0, width: `calc(100% + ${LADO * 2}px)`, height: `calc(100% + ${ALTO}px)`, pointerEvents: 'none', zIndex: -1, filter: 'blur(.9px) saturate(1.25)', mixBlendMode: 'screen', WebkitMaskImage: 'linear-gradient(to top, #000 62%, transparent 100%)', maskImage: 'linear-gradient(to top, #000 62%, transparent 100%)' }} />
   )
 }

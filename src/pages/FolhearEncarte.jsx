@@ -533,7 +533,7 @@ export default function FolhearEncarte() {
           .cm-carrinho-item { animation: cm-rola 2.6s ease-in-out infinite }
           @keyframes cm-rola { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(3px) } }
           /* fogo de verdade em volta da aba "Ofertas de hoje" (components/FogoAba) */
-          .cm-aba-fogo { position: relative; isolation: isolate; overflow: visible; box-shadow: 0 0 10px rgba(255,110,0,.55) }
+          .cm-aba-fogo { position: relative; isolation: isolate; overflow: visible }
           .cm-troca-d { transform-origin: left center; animation: cm-troca-d .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
           .cm-troca-e { transform-origin: right center; animation: cm-troca-e .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
           @keyframes cm-troca-d { from { opacity: .35; transform: perspective(1600px) rotateY(-62deg) } 60% { opacity: 1 } }
@@ -562,7 +562,7 @@ export default function FolhearEncarte() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
             {/* abas presas no topo do jornal: layout (protótipo) e a página */}
-            <div className="flex h-[66px] items-end gap-1.5 overflow-x-auto px-2.5 transition-[width] duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: larguraAberta }}>
+            <div className="flex h-[76px] items-end gap-1.5 overflow-x-auto px-2.5 transition-[width] duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ width: larguraAberta }}>
               {abas.map((a) => (
                 <button key={a.id} type="button" onClick={(e) => { setAba(a.id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }} aria-pressed={aba === a.id}
                   className={`${a.id === MERCADO_ENCARTE.id ? 'cm-aba-fogo ' : ''}shrink-0 whitespace-nowrap rounded-t-2xl border border-b-0 px-3.5 text-[13px] font-bold backdrop-blur-xl backdrop-saturate-150 transition-[background-color,height,color,transform] duration-200 ease-out active:scale-[.96] ${aba === a.id ? 'h-10 border-white/70 bg-white/80 text-[#111] shadow-[inset_0_1px_0_rgba(255,255,255,.9)]' : 'h-9 border-white/25 bg-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35)] hover:bg-white/25'}`}>
