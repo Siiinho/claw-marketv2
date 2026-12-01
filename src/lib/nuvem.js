@@ -198,6 +198,39 @@ export async function tokenNuvem() {
 // ---------- fotos dos produtos (pasta pública "produtos" do Supabase Storage) ----------
 const PASTA_FOTOS = 'produtos'
 
+// Uma linha inteira, direto do banco. O aviso em tempo real de uma linha grande (mais de 1 MB)
+// chega sem os dados; aí é preciso buscar a linha para não confundir com "apagado".
+export async function lerItemNuvem(colecao, id) {
+  const { data, error } = await cliente().from(TABELA).select('dados,excluido').eq('colecao', colecao).eq('id', comPrefixo(id)).maybeSingle()
+  if (error) throw error
+  return data || null
+}
+
+// Foto que está dentro do jornal como texto (data:image/...) vai para a pasta da nuvem e volta
+// como link. Assim o jornal publicado fica pequeno: abre rápido no celular e o aviso em tempo
+// real chega inteiro. O nome é o resumo do conteúdo: a mesma foto nunca sobe duas vezes.
+const fotosJaEnviadas = new Map()
+export async function subirFotoDoJornal(dataUrl) {
+  const texto = String(dataUrl || '')
+  if (!nuvemAtiva() || !texto.startsWith('data:image/')) return null
+  if (fotosJaEnviadas.has(texto)) return fotosJaEnviadas.get(texto)
+  try {
+    const blob = await (await fetch(texto)).blob()
+    const resumo = await crypto.subtle.digest('SHA-1', await blob.arrayBuffer())
+    const nome = [...new Uint8Array(resumo)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const extensao = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg'
+    const caminho = `jornal/${nome}.${extensao}`
+    const pasta = cliente().storage.from(PASTA_FOTOS)
+    const { error } = await pasta.upload(caminho, blob, { upsert: true, contentType: blob.type, cacheControl: '31536000' })
+    if (error && !/exist|duplicate/i.test(error.message || '')) return null
+    const url = pasta.getPublicUrl(caminho)?.data?.publicUrl || null
+    if (url) fotosJaEnviadas.set(texto, url)
+    return url
+  } catch (_) {
+    return null
+  }
+}
+
 // Sobe a foto que está na pasta de imagens do PC (ex.: /api/imagens-produtos/789.jpg) para a
 // nuvem e devolve o endereço público, que abre em qualquer aparelho.
 export async function enviarFotoNuvem(ean, urlLocal) {

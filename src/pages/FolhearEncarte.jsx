@@ -395,18 +395,22 @@ export default function FolhearEncarte() {
   // no PC dá para virar a última folha (o verso dela fica aberto à esquerda)
   const podeIr = duplo ? virada < nFolhas && frente(virada) + 1 < n : virada < nFolhas - 1
   const podeVoltar = virada > 0
+  // no fim de um setor, virar a página leva para o próximo setor (e voltar, para o anterior)
+  const abaVizinha = (passo) => ordemAbas.current[ordemAbas.current.indexOf(aba) + passo]
   const ir = useCallback(() => {
-    if (!podeIr || giro) return
+    if (giro) return
+    if (!podeIr) { const prox = abaVizinha(1); if (prox) { somDePapel(); setAba(prox) } return }
     somDePapel()
     if (reduzido) { setVirada((v) => v + 1); return }
     setGiro({ folha: virada, de: 0, para: -180 })
-  }, [podeIr, giro, virada, reduzido])
+  }, [podeIr, giro, virada, reduzido, aba]) // eslint-disable-line react-hooks/exhaustive-deps
   const voltar = useCallback(() => {
-    if (!podeVoltar || giro) return
+    if (giro) return
+    if (!podeVoltar) { const ant = abaVizinha(-1); if (ant) { somDePapel(); setAba(ant) } return }
     somDePapel()
     if (reduzido) { setVirada((v) => v - 1); return }
     setGiro({ folha: virada - 1, volta: true, de: -180, para: 0 })
-  }, [podeVoltar, giro, virada, reduzido])
+  }, [podeVoltar, giro, virada, reduzido, aba]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!giro || giro.para === undefined) return undefined
     const fim = () => { setVirada(giro.para === -180 ? giro.folha + 1 : giro.folha); setGiro(null) }
@@ -434,7 +438,13 @@ export default function FolhearEncarte() {
       if (Math.abs(dx) < 12) return
       if (dx < 0 && podeIr) a.sentido = 'ir'
       else if (dx > 0 && podeVoltar) a.sentido = 'voltar'
-      else { arrasto.current = null; return }
+      else {
+        // arrastou além da última (ou da primeira) página: vira para o setor vizinho
+        arrasto.current = null
+        const vizinha = abaVizinha(dx < 0 ? 1 : -1)
+        if (vizinha) { somDePapel(); setAba(vizinha) }
+        return
+      }
       a.folha = a.sentido === 'ir' ? virada : virada - 1
       a.alvos = alvosDe(a.folha)
       if (!a.alvos) { arrasto.current = null; return }
@@ -521,10 +531,10 @@ export default function FolhearEncarte() {
           @keyframes cm-tomba { 0%, 100% { rotate: 0deg } 50% { rotate: -5deg } }
           .cm-carrinho-item { animation: cm-rola 2.6s ease-in-out infinite }
           @keyframes cm-rola { 0%, 100% { transform: translateX(0) } 50% { transform: translateX(3px) } }
-          .cm-troca-d { animation: cm-troca-d .42s cubic-bezier(.2,.8,.2,1) both }
-          .cm-troca-e { animation: cm-troca-e .42s cubic-bezier(.2,.8,.2,1) both }
-          @keyframes cm-troca-d { from { opacity: 0; transform: perspective(1400px) translateX(56px) rotateY(-9deg) scale(.97) } }
-          @keyframes cm-troca-e { from { opacity: 0; transform: perspective(1400px) translateX(-56px) rotateY(9deg) scale(.97) } }
+          .cm-troca-d { transform-origin: left center; animation: cm-troca-d .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
+          .cm-troca-e { transform-origin: right center; animation: cm-troca-e .55s cubic-bezier(.2,.75,.25,1) both; will-change: transform }
+          @keyframes cm-troca-d { from { opacity: .35; transform: perspective(1600px) rotateY(-62deg) } 60% { opacity: 1 } }
+          @keyframes cm-troca-e { from { opacity: .35; transform: perspective(1600px) rotateY(62deg) } 60% { opacity: 1 } }
           .cm-nota-pula { animation: cm-nota-pula .45s cubic-bezier(.3,1.6,.5,1) }
           @keyframes cm-nota-pula { 0% { transform: scale(1) } 35% { transform: scale(1.05) } 100% { transform: scale(1) } }
           .cm-previa-fundo { animation: cm-aparece .2s ease-out both }
