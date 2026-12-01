@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SETORES, arquivoParaDataURL, dataISOmaisDias } from '../lib/utils'
 import { setorPeloNome } from '../lib/classificarSetor'
 import { Botao, Campo, Icon, ProdutoThumb, inputCls } from './ui'
@@ -26,6 +26,16 @@ export default function CadastroProdutoNovo({ inicial, comLote = false, titulo =
     unidade: inicial?.unidade || unidadePadrao(inicial?.setor || 'mercearia'),
   }))
   const [lendoFoto, setLendoFoto] = useState(false)
+  // A foto pode chegar depois do resto (a busca mostra o produto antes): entra se ainda não há foto.
+  useEffect(() => {
+    if (!inicial?.imagem) return
+    setP((atual) => {
+      if (atual.imagem) return atual
+      const foto = {}
+      for (const k of Object.keys(inicial)) if (k.startsWith('imagem')) foto[k] = inicial[k]
+      return { ...atual, ...foto }
+    })
+  }, [inicial?.imagem]) // eslint-disable-line react-hooks/exhaustive-deps
   // Enquanto ninguém escolhe o setor, ele acompanha o nome (ex.: "Limpador..." vai para Limpeza).
   const [setorTocado, setSetorTocado] = useState(false)
   const muda = (campo) => (e) => setP((atual) => ({ ...atual, [campo]: e.target.value }))
