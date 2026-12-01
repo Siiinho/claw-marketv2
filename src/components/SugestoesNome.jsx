@@ -1,5 +1,6 @@
 import { normalizarBusca } from '../lib/catalogoBengala'
 import { formatBRL, setorById } from '../lib/utils'
+import { urlBuscaGoogleImagens } from '../lib/produtoApi'
 import { Icon, ProdutoThumb } from './ui'
 
 // Lista da busca pelo nome. `carregando` é o código do item escolhido: a lista continua na tela,
@@ -34,6 +35,13 @@ export default function SugestoesNome({ codigo, busca, onEscolher, onCadastrar, 
             )
           })}
         </ul>
+      )}
+      {!procurandoNome && normalizarBusca(codigo).length >= 2 && (
+        <a href={urlBuscaGoogleImagens({ nome: codigo.trim() })} target="_blank" rel="noopener noreferrer"
+          className="flex min-h-12 items-center gap-2 border-t border-ink-soft/15 bg-white px-3 text-sm font-bold text-navy hover:bg-cream">
+          <Icon name="Search" size={17} /> Pesquisar "{codigo.trim()}" no Google
+          <Icon name="ExternalLink" size={14} className="ml-auto text-ink-soft" />
+        </a>
       )}
       {onCadastrar && !procurandoNome && normalizarBusca(codigo).length >= 2 && (
         <div className={`flex flex-wrap items-center gap-2 p-3 ${sugestoes.length ? 'border-t border-ink-soft/15 bg-cream' : 'bg-[#fff4e5]'}`}>
