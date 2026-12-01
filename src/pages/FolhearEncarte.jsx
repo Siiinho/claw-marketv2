@@ -361,7 +361,7 @@ export default function FolhearEncarte() {
     return () => window.removeEventListener('resize', medir)
   }, [])
   const duplo = tela.w >= 900 && tela.w > tela.h
-  const k = Math.min((tela.w - (duplo ? 24 : 0)) / (tamanho.largura * (duplo ? 2 : 1)), (tela.h - 40 - 56 - 12) / tamanho.altura)
+  const k = Math.min((tela.w - (duplo ? 24 : 0)) / (tamanho.largura * (duplo ? 2 : 1)), (tela.h - 76 - 56 - 12) / tamanho.altura)
   const W = Math.round(tamanho.largura * k)
   const H = Math.round(tamanho.altura * k)
 
