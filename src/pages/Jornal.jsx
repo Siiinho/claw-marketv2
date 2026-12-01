@@ -3,6 +3,7 @@ import { useStore } from '../store/StoreContext'
 import { Icon, ProdutoThumb, EmptyState, Botao, Campo, inputCls, Modal, Secao, Rotulo, Escolha, ImagemSetor } from '../components/ui'
 import ScannerJornal from '../components/ScannerJornal'
 import CentralArtes from '../components/CentralArtes'
+import BannerDivulgacao from '../components/BannerDivulgacao'
 import {
   SETORES, setorById, formatBRL, MERCADO_ENCARTE,
   percentDesc, dataISOmaisDias, SELOS_OFERTA, plural, paraNumero,
@@ -676,6 +677,7 @@ export default function Jornal() {
           <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2 text-sm">
             <button type="button" data-guia="jornal-salvos" onClick={() => setTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
             <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="ExternalLink" size={16} /> Ver o site do cliente</a>
+            <button type="button" onClick={() => setTela('divulgar')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="QrCode" size={16} /> Banners de divulgação</button>
           </p>
         </div>
       )}
@@ -834,6 +836,7 @@ export default function Jornal() {
                   <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 border-navy/40 bg-white text-sm font-bold text-navy hover:bg-cream"><Icon name="ExternalLink" size={17} /> Ver como o cliente vê</a>
                   <Botao variante="contorno" className="min-h-12" onClick={() => setTela('historico')}><Icon name="History" size={17} /> Ver jornais salvos ({jornais.length})</Botao>
                   <Botao variante="contorno" className="min-h-12" onClick={() => setTela('artes')}><Icon name="Images" size={17} /> Artes para redes sociais</Botao>
+                  <Botao variante="contorno" className="min-h-12" onClick={() => setTela('divulgar')}><Icon name="QrCode" size={17} /> Banners de divulgação com QR</Botao>
                   <Botao variante="escuro" className="min-h-12" onClick={comecarOutro}><Icon name="FilePlus2" size={17} /> Começar outro jornal</Botao>
                   <button type="button" onClick={() => setAcabouDePublicar(false)} className="min-h-10 text-sm font-semibold text-navy hover:underline">Corrigir e publicar de novo</button>
                 </div>
@@ -959,6 +962,9 @@ export default function Jornal() {
           )}
         </div>
       )}
+
+      {/* ============ BANNERS DE DIVULGAÇÃO (logo, endereço e QR do mercado) ============ */}
+      {tela === 'divulgar' && <BannerDivulgacao toast={toast} />}
 
       {/* ============ ARTES (Feed, Stories, TV, post) ============ */}
       {tela === 'artes' && (
