@@ -7,12 +7,7 @@ import { enderecoDoNome, enderecoValido, enderecoLivre, recuperarSenhaNuvem, nuv
 import { Link } from 'react-router-dom'
 import { VERSAO_TERMOS } from '../lib/empresa'
 import { RodapeLegal } from './Legal'
-
-const DESTAQUES = [
-  { icone: 'TrendingDown', titulo: 'Venda antes de vencer', desc: 'a validade avisa e vira oferta' },
-  { icone: 'MousePointerClick', titulo: '1 clique', desc: 'para gerar cartazes e jornal' },
-  { icone: 'BellRing', titulo: 'Tempo real', desc: 'alertas de validade por setor' },
-]
+import CarrosselLogin from '../components/CarrosselLogin'
 
 export default function Login() {
   const { login, registrar, toast } = useStore()
@@ -115,26 +110,17 @@ export default function Login() {
           <MarcaClawMarket tamanho={52} subtitulo="Encartes digitais para supermercados" />
         </div>
 
-        <div className="relative z-10 my-6 md:my-10">
+        <div className="relative z-10 my-6 md:my-6">
           <h1 className="display-bengala max-w-md text-[2rem] leading-[1.02] md:text-[3.2rem]">
             Chega de perder dinheiro com vencimentos
           </h1>
           <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-cream/85">
             Controle a validade, gere ofertas e monte o jornal de ofertas internas em minutos.
           </p>
-          <div className="mt-8 hidden space-y-4 md:block">
-            {DESTAQUES.map((d) => (
-              <div key={d.titulo} className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-offer">
-                  <Icon name={d.icone} size={20} />
-                </div>
-                <div>
-                  <div className="font-semibold">{d.titulo}</div>
-                  <div className="text-sm text-cream/70">{d.desc}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="mt-6 hidden md:block"><CarrosselLogin /></div>
+          <a href={`${import.meta.env.BASE_URL}vendas/`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-offer px-4 text-sm font-extrabold text-navy hover:brightness-105">
+            <Icon name="BadgeCheck" size={18} /> Ver planos e preços
+          </a>
         </div>
         <div className="relative z-10 hidden text-xs text-cream/60 md:block">© 2026 ClawMarket · cliente piloto: Bengala Supermercado</div>
       </div>
@@ -230,6 +216,10 @@ export default function Login() {
               <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Criando…' : modo === 'mercado' ? 'Cadastrar meu mercado' : 'Entrar na equipe'}</Botao>
             </form>
           )}
+          <div className="mt-8 rounded-2xl border border-ink-soft/15 bg-white p-4 md:hidden">
+            <p className="mb-3 text-sm font-extrabold text-navy">Veja o que o ClawMarket faz</p>
+            <CarrosselLogin compacto />
+          </div>
           <p className="mt-6 text-center text-xs text-ink-soft">Cada mercado tem os próprios produtos, ofertas, jornais e site. Um mercado não vê o outro.</p>
           <div className="mt-3"><RodapeLegal /></div>
         </div>
