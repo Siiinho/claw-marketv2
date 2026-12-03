@@ -1,4 +1,5 @@
 // Nuvem (Supabase): logins e dados da loja iguais em todos os aparelhos.
+import { podeContarVisita } from './empresa'
 // Só liga quando VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY estão preenchidas (na Vercel e no
 // .env do PC). Sem elas o app continua guardando tudo no próprio aparelho.
 // A tabela e as regras de acesso estão em supabase/clawmarket.sql.
@@ -39,7 +40,7 @@ export const enderecoDoNome = (nome) => String(nome || '').normalize('NFD').repl
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
 const RESERVADOS = new Set(['encarte', 'encarte-lista', 'folhear', 'whatsapp', 'login', 'm', 'produtos', 'ofertas', 'precificacao',
   'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'api', 'admin',
-  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video'])
+  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas', 'plano'])
 export const enderecoValido = (e) => SLUG.test(e || '') && !RESERVADOS.has(e)
 // O endereço está livre? (null = não deu para conferir agora)
 export async function enderecoLivre(e) {
@@ -94,8 +95,10 @@ export async function sessaoNuvem() {
   return id ? lerPerfil(id) : null
 }
 
+// Entra pelo e-mail (contas novas) ou pelo nome de usuário (contas antigas, como as do Bengala).
 export async function entrarNuvem(usuario, senha) {
-  const email = emailDoUsuario(usuario)
+  const id = normalizarUsuario(usuario)
+  const email = id.includes('@') ? id : emailDoUsuario(usuario)
   let { data, error } = await cliente().auth.signInWithPassword({ email, password: senhaNuvem(senha) })
   // Primeiro acesso do login master: cria a conta "admin" (o banco a marca como administrador
   // e pede a troca da senha).
@@ -108,23 +111,51 @@ export async function entrarNuvem(usuario, senha) {
 }
 
 // Conta nova: com `mercadoNome` cria um mercado (a pessoa é a dona); com `convite` entra na equipe.
-export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite }) {
-  const usuario = normalizarUsuario(nome)
+export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite, contato }) {
+  // conta nova entra pelo e-mail de verdade (dá para recuperar a senha); sem e-mail, o jeito antigo
+  const emailReal = contato?.email ? normalizarUsuario(contato.email) : ''
+  const usuario = emailReal || normalizarUsuario(nome)
   const extras = mercadoNome ? { mercado_nome: String(mercadoNome).trim(), ...(mercadoEndereco ? { mercado_endereco: mercadoEndereco } : {}) } : convite ? { convite: String(convite).trim().toLowerCase() } : {}
   const { data, error } = await cliente().auth.signUp({
-    email: emailDoUsuario(usuario),
+    email: emailReal || emailDoUsuario(usuario),
     password: senhaNuvem(senha),
-    options: { data: { usuario, nome: String(nome).trim(), ...extras } },
+    // e-mail, documento e aceite dos termos ficam nos dados da conta (só o dono e o servidor leem)
+    options: { data: { usuario, nome: String(nome).trim(), ...extras, ...(contato?.email ? { contato_email: contato.email } : {}), ...(contato?.documento ? { documento: contato.documento } : {}), ...(contato?.aceiteTermos ? { aceite_termos: contato.aceiteTermos, aceite_em: contato.aceiteEm } : {}) } },
   })
   if (error) {
     const texto = error.message || ''
-    const msg = /registered|exists|duplicate|already/i.test(texto) ? 'Já existe um usuário com esse nome. Escolha outro.'
+    const msg = /registered|exists|duplicate|already/i.test(texto) ? (emailReal ? 'Esse e-mail já tem conta. Entre com ele ou use "Esqueci minha senha".' : 'Já existe um usuário com esse nome. Escolha outro.')
       : /saving new user|database error/i.test(texto) && convite ? 'Código do mercado não encontrado.'
       : 'Não foi possível criar a conta agora.'
     return { ok: false, erro: msg }
   }
   if (!data?.session) return { ok: false, erro: 'Conta criada, mas o Supabase pediu confirmação de e-mail. Desligue "Confirm email" no Supabase.' }
   return { ok: true, usuario: await lerPerfil(data.user.id) }
+}
+
+// "Esqueci minha senha": o Supabase manda um link para o e-mail; ele volta ao app com ?recuperar=1
+export async function recuperarSenhaNuvem(email) {
+  const e = normalizarUsuario(email)
+  const volta = `${window.location.origin}${import.meta.env.BASE_URL}?recuperar=1`
+  const { error } = await cliente().auth.resetPasswordForEmail(e, { redirectTo: volta })
+  return !error
+}
+
+// Assinatura do mercado (só leitura: quem grava é o servidor, depois do Mercado Pago)
+export async function lerAssinaturaNuvem() {
+  if (!nuvemAtiva()) return null
+  const { data, error } = await cliente().from('cm_assinaturas').select('plano,status,ciclo,atual_ate').eq('mercado_id', mercadoLogin).maybeSingle()
+  if (error) throw error
+  return data || null
+}
+// Pede ao servidor o link do checkout do Mercado Pago para o plano escolhido
+export async function criarAssinaturaNuvem({ plano, ciclo, vip }) {
+  const { data } = await cliente().auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) return { ok: false, erro: 'Entre de novo para assinar.' }
+  const r = await fetch('/api/assinatura?acao=criar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ plano, ciclo, vip: !!vip }) })
+  const j = await r.json().catch(() => ({}))
+  return r.ok && j.link ? { ok: true, link: j.link } : { ok: false, erro: j.erro || 'Não foi possível abrir o pagamento agora.' }
 }
 
 export async function sairNuvem() {
@@ -296,9 +327,10 @@ export async function enviarFotosCatalogoNuvem(codigos, aoProgresso = () => {}, 
 const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 export async function registrarVisita(pagina) {
   if (!nuvemAtiva()) return
+  // visitante único só com o sim da pessoa no aviso de cookies; sem ele, conta só a abertura
   const chave = `clawmarket:visita:${mercadoAtual()}:${pagina}:${hojeSP()}`
-  let novo = true
-  try { novo = !localStorage.getItem(chave); localStorage.setItem(chave, '1') } catch (_) { /* sem memória: conta como novo */ }
+  let novo = false
+  if (podeContarVisita()) { try { novo = !localStorage.getItem(chave); localStorage.setItem(chave, '1') } catch (_) { novo = true } }
   try { await cliente().rpc('cm_registrar_visita', { p_pagina: pagina, p_novo: novo, p_mercado: mercadoAtual() }) } catch (_) { /* sem internet: não conta */ }
 }
 export async function lerVisitasNuvem(dias = 30) {
@@ -312,6 +344,25 @@ export async function lerVisitasNuvem(dias = 30) {
 // ---------- encarte publicado (o cliente lê sem login) ----------
 export async function publicarEncarteNuvem(encarte) {
   await gravarNuvem([{ colecao: 'encarte', id: 'publicado', dados: encarte, excluido: false }])
+}
+
+// Só a hora da última publicação do jornal do mercado aberto (pedido mínimo, sem o jornal).
+export async function versaoEncarteNuvem() {
+  const { data, error } = await cliente().from(TABELA).select('atualizado_em').eq('colecao', 'encarte').eq('id', comPrefixo('publicado', mercadoAtual())).maybeSingle()
+  if (error) return undefined
+  return data?.atualizado_em || null
+}
+
+// Aviso em tempo real só da linha do jornal deste mercado (não dos jornais de todos os mercados).
+export function assinarEncarteNuvem(aoMudar) {
+  const id = comPrefixo('publicado', mercadoAtual())
+  const canal = cliente()
+    .channel(`cm-encarte-${id}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: TABELA, filter: `id=eq.${id}` }, (m) => {
+      if (!m.new || m.new.colecao === 'encarte') aoMudar()
+    })
+    .subscribe()
+  return () => { try { cliente().removeChannel(canal) } catch (_) {} }
 }
 
 export async function lerEncarteNuvem() {

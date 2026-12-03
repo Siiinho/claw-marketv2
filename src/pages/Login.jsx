@@ -3,13 +3,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, Botao } from '../components/ui'
-import { enderecoDoNome, enderecoValido, enderecoLivre } from '../lib/nuvem'
-
-const DESTAQUES = [
-  { icone: 'TrendingDown', titulo: 'Venda antes de vencer', desc: 'a validade avisa e vira oferta' },
-  { icone: 'MousePointerClick', titulo: '1 clique', desc: 'para gerar cartazes e jornal' },
-  { icone: 'BellRing', titulo: 'Tempo real', desc: 'alertas de validade por setor' },
-]
+import { enderecoDoNome, enderecoValido, enderecoLivre, recuperarSenhaNuvem, nuvemAtiva } from '../lib/nuvem'
+import { Link } from 'react-router-dom'
+import { VERSAO_TERMOS } from '../lib/empresa'
+import { RodapeLegal } from './Legal'
+import CarrosselLogin from '../components/CarrosselLogin'
 
 export default function Login() {
   const { login, registrar, toast } = useStore()
@@ -31,7 +29,11 @@ export default function Login() {
   const [identificador, setIdentificador] = useState('')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')
+  // contato do dono (para suporte e cobrança) e o aceite dos termos
+  const [email, setEmail] = useState('')
+  const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
 
   const CLS = 'w-full rounded-lg border border-ink-soft/20 bg-white px-3 py-2.5 text-sm outline-none focus:border-bengala focus:ring-2 focus:ring-bengala/20'
@@ -53,6 +55,23 @@ export default function Login() {
     }
   }
 
+  const recuperar = async (e) => {
+    e.preventDefault()
+    if (enviando) return
+    const mail = identificador.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva o e-mail da conta.'); return }
+    setEnviando(true); setErro(''); setAviso('')
+    try {
+      await recuperarSenhaNuvem(mail)
+      // a mesma resposta exista ou não a conta: ninguém descobre quem tem cadastro
+      setAviso('Se esse e-mail tiver conta, o link chega em alguns minutos. Olhe também o spam.')
+    } catch (_) {
+      setErro('Sem conexão com o servidor. Tente de novo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
   const criar = async (e) => {
     e.preventDefault()
     if (enviando) return
@@ -60,7 +79,12 @@ export default function Login() {
     setErro('')
     try {
       if (modo === 'mercado' && (!enderecoValido(enderecoFinal) || livre === false)) { setErro('Escolha outro endereço para o jornal.'); return }
-      const r = await registrar(modo === 'mercado' ? { nome, senha, mercadoNome, mercadoEndereco: enderecoFinal } : { nome, senha, convite })
+      const mail = email.trim().toLowerCase()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva um e-mail válido.'); return }
+      if (senha.length < 6) { setErro('A senha precisa de pelo menos 6 caracteres.'); return }
+      if (!aceite) { setErro('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); return }
+      const contato = { email: mail, aceiteTermos: VERSAO_TERMOS, aceiteEm: new Date().toISOString() }
+      const r = await registrar(modo === 'mercado' ? { nome: mail.split('@')[0], senha, mercadoNome, mercadoEndereco: enderecoFinal, contato } : { nome: mail.split('@')[0], senha, convite, contato })
       if (r.ok) {
         toast(modo === 'mercado' ? `${mercadoNome.trim()} cadastrado! Agora coloque a logo e as lojas.` : `Conta criada. Bem-vindo, ${nome}!`)
         navigate('/') // o dono de mercado novo cai no Início, com os primeiros passos
@@ -86,26 +110,17 @@ export default function Login() {
           <MarcaClawMarket tamanho={52} subtitulo="Encartes digitais para supermercados" />
         </div>
 
-        <div className="relative z-10 my-6 md:my-10">
+        <div className="relative z-10 my-6 md:my-6">
           <h1 className="display-bengala max-w-md text-[2rem] leading-[1.02] md:text-[3.2rem]">
             Chega de perder dinheiro com vencimentos
           </h1>
           <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-cream/85">
             Controle a validade, gere ofertas e monte o jornal de ofertas internas em minutos.
           </p>
-          <div className="mt-8 hidden space-y-4 md:block">
-            {DESTAQUES.map((d) => (
-              <div key={d.titulo} className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-offer">
-                  <Icon name={d.icone} size={20} />
-                </div>
-                <div>
-                  <div className="font-semibold">{d.titulo}</div>
-                  <div className="text-sm text-cream/70">{d.desc}</div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <div className="mt-6 hidden md:block"><CarrosselLogin /></div>
+          <a href={`${import.meta.env.BASE_URL}vendas/`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-offer px-4 text-sm font-extrabold text-navy hover:brightness-105">
+            <Icon name="BadgeCheck" size={18} /> Ver planos e preços
+          </a>
         </div>
         <div className="relative z-10 hidden text-xs text-cream/60 md:block">© 2026 ClawMarket · cliente piloto: Bengala Supermercado</div>
       </div>
@@ -125,11 +140,24 @@ export default function Login() {
             ))}
           </div>
 
-          {modo === 'entrar' ? (
+          {modo === 'recuperar' ? (
+            <form onSubmit={recuperar} className="space-y-4">
+              <p className="text-sm text-ink">Escreva o e-mail da sua conta. Enviamos um link para você criar uma senha nova.</p>
+              <div>
+                <label htmlFor="recuperar-email" className="mb-1 block text-sm font-medium">E-mail</label>
+                <input id="recuperar-email" type="email" inputMode="email" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
+              </div>
+              {erro && <p className="text-sm text-critical">{erro}</p>}
+              {aviso && <p className="rounded-lg bg-[#e8f8ec] px-3 py-2 text-sm text-[#15803d]">{aviso}</p>}
+              <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar link'}</Botao>
+              <button type="button" onClick={() => { setModo('entrar'); setErro('') }} className="w-full text-center text-sm font-semibold text-navy underline">Voltar para entrar</button>
+            </form>
+          ) : modo === 'entrar' ? (
             <form onSubmit={entrar} className="space-y-4">
               <div>
-                <label htmlFor="login-usuario" className="mb-1 block text-sm font-medium">Nome de usuário</label>
-                <input id="login-usuario" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Seu nome de usuário" autoComplete="username" className={CLS} />
+                <label htmlFor="login-usuario" className="mb-1 block text-sm font-medium">E-mail</label>
+                <input id="login-usuario" type="text" inputMode="email" autoCapitalize="none" value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="username" className={CLS} />
+                <p className="mt-1 text-xs text-ink-soft">Conta antiga sem e-mail? Entre com o seu nome de usuário.</p>
               </div>
               <div>
                 <label htmlFor="login-senha" className="mb-1 block text-sm font-medium">Senha</label>
@@ -137,6 +165,7 @@ export default function Login() {
               </div>
               {erro && <p className="text-sm text-critical">{erro}</p>}
               <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Botao>
+              {nuvemAtiva() && <button type="button" onClick={() => { setModo('recuperar'); setErro(''); setAviso('') }} className="w-full text-center text-sm font-semibold text-navy underline">Esqueci minha senha</button>}
             </form>
           ) : (
             <form onSubmit={criar} className="space-y-4">
@@ -166,8 +195,9 @@ export default function Login() {
                 </div>
               )}
               <div>
-                <label htmlFor="criar-usuario" className="mb-1 block text-sm font-medium">{modo === 'mercado' ? 'Seu nome de usuário (dono)' : 'Seu nome de usuário'}</label>
-                <input id="criar-usuario" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Crie seu nome de usuário" autoComplete="username" className={CLS} />
+                <label htmlFor="criar-email" className="mb-1 block text-sm font-medium">Seu e-mail</label>
+                <input id="criar-email" type="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seumercado.com.br" autoComplete="email" className={CLS} />
+                <p className="mt-1 text-xs text-ink-soft">É com ele que você entra e recupera a senha.</p>
               </div>
               <p className="rounded-lg bg-cream-200 px-3 py-2 text-xs text-ink-soft">
                 {modo === 'mercado'
@@ -176,13 +206,22 @@ export default function Login() {
               </p>
               <div>
                 <label htmlFor="criar-senha" className="mb-1 block text-sm font-medium">Senha</label>
-                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="••••••" autoComplete="new-password" className={CLS} />
+                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 6 caracteres" autoComplete="new-password" className={CLS} />
               </div>
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input id="criar-aceite" type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-navy)]" />
+                <span>Li e aceito os <Link to="/termos" target="_blank" className="font-semibold text-bengala underline">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="font-semibold text-bengala underline">Política de Privacidade</Link>.</span>
+              </label>
               {erro && <p className="text-sm text-critical">{erro}</p>}
               <Botao type="submit" className="w-full py-2.5" disabled={enviando}>{enviando ? 'Criando…' : modo === 'mercado' ? 'Cadastrar meu mercado' : 'Entrar na equipe'}</Botao>
             </form>
           )}
+          <div className="mt-8 rounded-2xl border border-ink-soft/15 bg-white p-4 md:hidden">
+            <p className="mb-3 text-sm font-extrabold text-navy">Veja o que o ClawMarket faz</p>
+            <CarrosselLogin compacto />
+          </div>
           <p className="mt-6 text-center text-xs text-ink-soft">Cada mercado tem os próprios produtos, ofertas, jornais e site. Um mercado não vê o outro.</p>
+          <div className="mt-3"><RodapeLegal /></div>
         </div>
       </div>
     </div>

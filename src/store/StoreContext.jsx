@@ -11,7 +11,7 @@ import { uid, statusValidade, paraNumero } from '../lib/utils'
 import { restaurarImagensSalvas } from '../lib/produtoApi'
 import { lerItemNuvem,
   nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite,
-  listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem,
+  listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem, subirFotoDoJornal,
 } from '../lib/nuvem'
 import { fotoDoCatalogo, ehFotoDaPastaLocal } from '../lib/catalogoBengala'
 import { setorPeloNome } from '../lib/classificarSetor'
@@ -46,6 +46,7 @@ export const NAV = [
   { key: 'visitas', label: 'Visitas', path: '/visitas', icone: 'Users' },
   { key: 'mercado', label: 'Meu mercado', path: '/mercado', icone: 'Store' },
   { key: 'config', label: 'Configurações', path: '/config', icone: 'Settings' },
+  { key: 'plano', label: 'Meu plano', path: '/plano', icone: 'CreditCard' },
 ]
 
 export const PERMISSOES = {
@@ -264,7 +265,7 @@ export function StoreProvider({ children }) {
   // Cadastro: nome e senha. Toda conta nova começa como repositor; o admin muda a função
   // na tela Usuários.
   const registrar = useCallback(
-    async ({ nome, senha, mercadoNome, mercadoEndereco, convite }) => {
+    async ({ nome, senha, mercadoNome, mercadoEndereco, convite, contato }) => {
       const nomeT = (nome || '').trim()
       if (!nomeT || !senha) return { ok: false, erro: 'Informe nome e senha.' }
       if (mercadoNome !== undefined && String(mercadoNome).trim().length < 3) return { ok: false, erro: 'Escreva o nome do mercado.' }
@@ -272,7 +273,7 @@ export function StoreProvider({ children }) {
       if (nomeT.toLowerCase() === 'admin' || nomeT.toLowerCase().startsWith('admin ')) return { ok: false, erro: 'Esse nome é reservado. Escolha outro.' }
       if (senha.length < 4) return { ok: false, erro: 'A senha precisa de pelo menos 4 caracteres.' }
       if (nuvem) {
-        const r = await criarContaNuvem({ nome: nomeT, senha, mercadoNome, mercadoEndereco, convite })
+        const r = await criarContaNuvem({ nome: nomeT, senha, mercadoNome, mercadoEndereco, convite, contato })
         if (r.ok) setUsuario(r.usuario)
         return r
       }
@@ -486,6 +487,28 @@ export function StoreProvider({ children }) {
     })()
     return undefined
   }, [nuvem, usuario?.id, nuvemStatus, produtos, fotosRodada])
+
+  // Foto colada ou tirada no cadastro fica dentro do produto como texto (data:image), e uma só
+  // chegava a 1 MB: a conta inteira ficava pesada para abrir e sincronizar. Sobe a foto para o
+  // armazenamento da nuvem e guarda só o endereço dela no produto.
+  const fotosEmTexto = useRef(new Set())
+  useEffect(() => {
+    if (!nuvem || !usuario?.id || nuvemStatus !== 'online') return undefined
+    const pendentes = produtos.filter((p) => String(p.imagem || '').startsWith('data:image/') && !fotosEmTexto.current.has(p.id))
+    if (!pendentes.length) return undefined
+    let vivo = true
+    ;(async () => {
+      for (const p of pendentes) {
+        if (!vivo) return
+        fotosEmTexto.current.add(p.id)
+        const url = await subirFotoDoJornal(p.imagem)
+        if (!url || !vivo) continue
+        const antiga = p.imagem
+        setProdutos((lista) => lista.map((x) => (x.id === p.id && x.imagem === antiga ? { ...x, imagem: url } : x)))
+      }
+    })()
+    return () => { vivo = false }
+  }, [nuvem, usuario?.id, nuvemStatus, produtos])
 
   // Cada mudança feita aqui sobe para a nuvem (só os itens que mudaram), no máximo meio segundo
   // depois. O cronômetro não reinicia a cada mudança: mesmo com edições seguidas, o envio sai.

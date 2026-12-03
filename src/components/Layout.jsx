@@ -5,6 +5,8 @@ import { useStore, NAV, podeVer } from '../store/StoreContext'
 import { Icon, ImagemAba } from './ui'
 import { InstallButton, OfflineBadge } from './Pwa'
 import { useGuia, BarraGuia } from './Guia'
+import { usePlano } from './Plano'
+import { RodapeLegal } from '../pages/Legal'
 
 const SUBTITULOS = {
   dashboard: 'O que precisa de atenção hoje',
@@ -20,6 +22,7 @@ const SUBTITULOS = {
   config: 'Estabelecimento e automação',
   mercado: 'Logo, lojas, pagamentos e o modelo do encarte',
   manual: 'Siga o passo a passo e veja onde tocar em cada tela',
+  plano: 'Sua assinatura e o que cada plano libera',
   visitas: 'Quantas pessoas abriram o jornal hoje',
 }
 
@@ -50,7 +53,7 @@ function useFecharAoClicarFora(aberto, fechar) {
 }
 
 export default function Layout() {
-  const { usuario, logout, lojas, lojaAtiva, setLojaAtiva } = useStore()
+  const { usuario, logout, lojas, lojaAtiva, setLojaAtiva, toast } = useStore()
   const location = useLocation()
   const navigate = useNavigate()
   const [busca, setBusca] = useState('')
@@ -59,14 +62,18 @@ export default function Layout() {
   const [folhaAberta, setFolhaAberta] = useState(false)
   // conta nova no guia: só abre as telas do passo atual (e dos já feitos); o resto fica com cadeado
   const guia = useGuia()
-  const travada = (path) => !guia.liberada(path)
-  const naTrava = (path) => (e) => { if (travada(path)) { e.preventDefault(); guia.avisarTrava() } }
+  const plano = usePlano()
+  const travadaPlano = (path) => !plano.libera(path)
+  const travada = (path) => !guia.liberada(path) || travadaPlano(path)
+  const avisar = (path) => (travadaPlano(path) ? toast(usuario.papel === 'admin' ? plano.motivo(path) : 'Essa tela não está no plano do mercado. Fale com o dono.', 'erro') : guia.avisarTrava())
+  const naTrava = (path) => (e) => { if (travada(path)) { e.preventDefault(); avisar(path) } }
   const cadeado = (path) => travada(path) && (
     <><Icon name="Lock" size={13} className="shrink-0 opacity-80" aria-hidden="true" /><span className="sr-only"> (libera no fim do guia)</span></>
   )
 
   const atual = NAV.find((n) => n.path === location.pathname) || NAV[0]
-  const itensVisiveis = NAV.filter((n) => podeVer(usuario.papel, n.key))
+  // "Meu plano" só para quem assina (o Bengala é cortesia e não vê)
+  const itensVisiveis = NAV.filter((n) => podeVer(usuario.papel, n.key) && (n.key !== 'plano' || !plano.livre))
   const itensPrincipais = MENU_PRINCIPAL
     .map((key) => itensVisiveis.find((n) => n.key === key))
     .filter(Boolean)
@@ -186,7 +193,7 @@ export default function Layout() {
             <div className="hidden w-48 lg:block">{seletorLoja(true)}</div>
             {podeVer(usuario.papel, 'scanner') && atual.key !== 'scanner' && (
               <button
-                onClick={() => (travada('/scanner') ? guia.avisarTrava() : navigate('/scanner'))}
+                onClick={() => (travada('/scanner') ? avisar('/scanner') : navigate('/scanner'))}
                 aria-disabled={travada('/scanner') || undefined}
                 className={`hidden h-10 items-center gap-2 rounded-lg bg-bengala px-4 text-sm font-semibold text-white hover:bg-bengala-dark md:inline-flex ${travada('/scanner') ? 'opacity-55' : ''}`}
               >
@@ -213,6 +220,7 @@ export default function Layout() {
                   <button onClick={sair} className="mt-2 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm text-ink-soft hover:bg-cream hover:text-ink">
                     <Icon name="LogOut" size={16} /> Sair
                   </button>
+                  <div className="mt-2 border-t border-navy/10 pt-2"><RodapeLegal /></div>
                 </div>
               )}
             </div>
@@ -267,7 +275,7 @@ export default function Layout() {
             </div>
           )}
           <BarraGuia />
-          {guia.liberada(location.pathname) ? <Outlet context={{ busca, setBusca }} /> : <TelaTravada aviso={guia.avisarTrava} />}
+          {!travada(location.pathname) ? <Outlet context={{ busca, setBusca }} /> : <TelaTravada aviso={() => avisar(location.pathname)} para={travadaPlano(location.pathname) && usuario.papel === 'admin' ? '/plano' : '/'} />}
         </div>
       </main>
 
@@ -353,6 +361,7 @@ export default function Layout() {
             <button onClick={sair} className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-ink-soft/20 py-3 text-sm font-semibold text-ink">
               <Icon name="LogOut" size={16} /> Sair
             </button>
+            <div className="mt-4"><RodapeLegal /></div>
           </div>
         </div>
       )}
@@ -362,7 +371,7 @@ export default function Layout() {
 
 // Endereço de uma tela que ainda está com cadeado (link direto, botão de outra tela):
 // avisa e volta para o início, onde está o guia.
-function TelaTravada({ aviso }) {
+function TelaTravada({ aviso, para = '/' }) {
   useEffect(() => { aviso() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <Navigate to="/" replace />
+  return <Navigate to={para} replace />
 }

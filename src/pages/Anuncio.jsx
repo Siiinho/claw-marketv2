@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { SimboloClawMarket } from '../components/MarcaClawMarket'
 import { Celular, CSS as CSS_BASE } from './Conheca'
+import TEMPO from '../data/anunciosTempo.json'
 
 // Anúncios curtos (story 9:16) para lead frio, um por funcionalidade (ângulo):
 // gancho do chefe bravo → a dor → "apresento a solução" → a funcionalidade funcionando →
@@ -143,10 +144,10 @@ export default function Anuncio() {
   const a = ANGULOS[angulo]
   const gravar = typeof window !== 'undefined' && /[?&]gravar=1/.test(window.location.hash)
   const [i, setI] = useState(0)
-  useEffect(() => { document.title = a ? `ClawMarket · ${a.nome}` : 'ClawMarket' }, [a])
+  useEffect(() => { document.title = a ? `ClawMarket · ${a.nome}` : 'ClawMarket'; if (a) window.__anComecou = true }, [a])
   useEffect(() => {
     if (!a || i >= CENAS.length - 1) return undefined
-    const t = setTimeout(() => setI((v) => v + 1), CENAS[i].ms)
+    const t = setTimeout(() => setI((v) => v + 1), ms(CENAS[i]))
     return () => clearTimeout(t)
   }, [i, a])
   if (!a) {
@@ -158,12 +159,14 @@ export default function Anuncio() {
     )
   }
   const cena = CENAS[i]
+  // com narração, cada cena dura o tempo da fala (src/data/anunciosTempo.json)
+  function ms(c) { return TEMPO[angulo]?.[c.id] || c.ms }
   return (
     <div className="cmv" style={{ background: '#05070d' }}>
       <style>{CSS_BASE + CSS}</style>
       <div className="cmv-palco" style={{ background: cena.fundo }} onClick={() => setI((v) => Math.min(CENAS.length - 1, v + 1))}>
         <div className="cmv-barras" aria-hidden="true">
-          {CENAS.map((c, k) => <span key={c.id}><i style={{ width: k < i ? '100%' : k > i ? '0%' : undefined, animation: k === i ? `cmv-barra ${c.ms}ms linear forwards` : undefined }} /></span>)}
+          {CENAS.map((c, k) => <span key={c.id}><i style={{ width: k < i ? '100%' : k > i ? '0%' : undefined, animation: k === i ? `cmv-barra ${ms(c)}ms linear forwards` : undefined }} /></span>)}
         </div>
         <div className="cmv-topo"><SimboloClawMarket tamanho={26} /><span>ClawMarket</span></div>
         <div key={cena.id} className="cmv-cena"><Cena id={cena.id} a={a} /></div>
