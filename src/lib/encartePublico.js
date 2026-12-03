@@ -12,7 +12,7 @@
 // Regra de negócio: a validade do produto NUNCA sai daqui. Só passam os campos
 // que o cliente pode ver.
 import { restaurarImagensSalvas } from './produtoApi'
-import { nuvemAtiva, publicarEncarteNuvem, lerEncarteNuvem, assinarNuvem, mercadoAtual, MERCADO_PADRAO, caminhoDoMercado } from './nuvem'
+import { nuvemAtiva, publicarEncarteNuvem, lerEncarteNuvem, versaoEncarteNuvem, assinarEncarteNuvem, mercadoAtual, MERCADO_PADRAO, caminhoDoMercado } from './nuvem'
 
 // Fotos que só existem no PC da loja (/api/...) viram imagem embutida e menor antes de ir para a
 // nuvem, para abrir em qualquer celular.
@@ -262,17 +262,30 @@ export function assinarEncarte(aoMudar) {
     canal = new BroadcastChannel(CANAL)
     canal.onmessage = () => aoMudar()
   } catch (_) {}
+  // Na nuvem: aviso em tempo real só da linha deste mercado e, de reserva, a cada 30 s confere
+  // só a hora da última publicação (pedido pequeno); o jornal inteiro só baixa quando mudou.
+  // Sem nuvem (servidor do PC da loja): avisos do servidor e, de reserva, recarrega a cada 30 s.
   let fonte = null
-  try {
-    fonte = new EventSource(`${API}/eventos`)
-    fonte.addEventListener('versao', (e) => aoMudar(Number(e.data) || undefined))
-  } catch (_) {}
   let pararNuvem = null
-  if (nuvemAtiva()) {
-    try { pararNuvem = assinarNuvem(() => aoMudar(), 'encarte') } catch (_) {}
+  let ultimaVersao
+  const nuvem = nuvemAtiva()
+  if (nuvem) {
+    try { pararNuvem = assinarEncarteNuvem(() => aoMudar()) } catch (_) {}
+    versaoEncarteNuvem().then((v) => { ultimaVersao = v }).catch(() => {})
+  } else {
+    try {
+      fonte = new EventSource(`${API}/eventos`)
+      fonte.addEventListener('versao', (e) => aoMudar(Number(e.data) || undefined))
+    } catch (_) {}
   }
-  const reserva = setInterval(() => {
-    if ((!fonte || fonte.readyState === 2) && document.visibilityState === 'visible') aoMudar()
+  const reserva = setInterval(async () => {
+    if (document.visibilityState !== 'visible') return
+    if (nuvem) {
+      const v = await versaoEncarteNuvem().catch(() => undefined)
+      if (v === undefined) return
+      if (ultimaVersao !== undefined && v !== ultimaVersao) aoMudar()
+      ultimaVersao = v
+    } else if (!fonte || fonte.readyState === 2) aoMudar()
   }, 30000)
   return () => {
     window.removeEventListener('storage', naChave)

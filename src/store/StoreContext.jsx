@@ -11,7 +11,7 @@ import { uid, statusValidade, paraNumero } from '../lib/utils'
 import { restaurarImagensSalvas } from '../lib/produtoApi'
 import { lerItemNuvem,
   nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite,
-  listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem,
+  listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem, subirFotoDoJornal,
 } from '../lib/nuvem'
 import { fotoDoCatalogo, ehFotoDaPastaLocal } from '../lib/catalogoBengala'
 import { setorPeloNome } from '../lib/classificarSetor'
@@ -487,6 +487,28 @@ export function StoreProvider({ children }) {
     })()
     return undefined
   }, [nuvem, usuario?.id, nuvemStatus, produtos, fotosRodada])
+
+  // Foto colada ou tirada no cadastro fica dentro do produto como texto (data:image), e uma só
+  // chegava a 1 MB: a conta inteira ficava pesada para abrir e sincronizar. Sobe a foto para o
+  // armazenamento da nuvem e guarda só o endereço dela no produto.
+  const fotosEmTexto = useRef(new Set())
+  useEffect(() => {
+    if (!nuvem || !usuario?.id || nuvemStatus !== 'online') return undefined
+    const pendentes = produtos.filter((p) => String(p.imagem || '').startsWith('data:image/') && !fotosEmTexto.current.has(p.id))
+    if (!pendentes.length) return undefined
+    let vivo = true
+    ;(async () => {
+      for (const p of pendentes) {
+        if (!vivo) return
+        fotosEmTexto.current.add(p.id)
+        const url = await subirFotoDoJornal(p.imagem)
+        if (!url || !vivo) continue
+        const antiga = p.imagem
+        setProdutos((lista) => lista.map((x) => (x.id === p.id && x.imagem === antiga ? { ...x, imagem: url } : x)))
+      }
+    })()
+    return () => { vivo = false }
+  }, [nuvem, usuario?.id, nuvemStatus, produtos])
 
   // Cada mudança feita aqui sobe para a nuvem (só os itens que mudaram), no máximo meio segundo
   // depois. O cronômetro não reinicia a cada mudança: mesmo com edições seguidas, o envio sai.

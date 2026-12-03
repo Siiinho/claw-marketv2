@@ -346,6 +346,25 @@ export async function publicarEncarteNuvem(encarte) {
   await gravarNuvem([{ colecao: 'encarte', id: 'publicado', dados: encarte, excluido: false }])
 }
 
+// Só a hora da última publicação do jornal do mercado aberto (pedido mínimo, sem o jornal).
+export async function versaoEncarteNuvem() {
+  const { data, error } = await cliente().from(TABELA).select('atualizado_em').eq('colecao', 'encarte').eq('id', comPrefixo('publicado', mercadoAtual())).maybeSingle()
+  if (error) return undefined
+  return data?.atualizado_em || null
+}
+
+// Aviso em tempo real só da linha do jornal deste mercado (não dos jornais de todos os mercados).
+export function assinarEncarteNuvem(aoMudar) {
+  const id = comPrefixo('publicado', mercadoAtual())
+  const canal = cliente()
+    .channel(`cm-encarte-${id}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: TABELA, filter: `id=eq.${id}` }, (m) => {
+      if (!m.new || m.new.colecao === 'encarte') aoMudar()
+    })
+    .subscribe()
+  return () => { try { cliente().removeChannel(canal) } catch (_) {} }
+}
+
 export async function lerEncarteNuvem() {
   const { data, error } = await cliente().from(TABELA).select('dados').eq('colecao', 'encarte').eq('id', comPrefixo('publicado', mercadoAtual())).maybeSingle()
   if (error) return undefined
