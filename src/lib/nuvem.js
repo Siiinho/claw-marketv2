@@ -158,6 +158,16 @@ export async function criarAssinaturaNuvem({ plano, ciclo, vip }) {
   return r.ok && j.link ? { ok: true, link: j.link } : { ok: false, erro: j.erro || 'Não foi possível abrir o pagamento agora.' }
 }
 
+// Volta do checkout do Mercado Pago: pede ao servidor para conferir o pagamento na hora (sem
+// esperar o aviso do Mercado Pago, que pode atrasar).
+export async function conferirAssinaturaNuvem({ pagamento, assinatura }) {
+  const { data } = await cliente().auth.getSession()
+  const token = data?.session?.access_token
+  if (!token) return { ok: false }
+  const r = await fetch('/api/assinatura?acao=conferir', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ pagamento, assinatura }) })
+  return r.json().catch(() => ({ ok: false }))
+}
+
 export async function sairNuvem() {
   await cliente().auth.signOut()
   mercadoLogin = MERCADO_PADRAO
