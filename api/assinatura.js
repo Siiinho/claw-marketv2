@@ -32,7 +32,12 @@ async function mp(caminho, opcoes = {}) {
     headers: { Authorization: `Bearer ${MP()}`, 'Content-Type': 'application/json', ...(opcoes.headers || {}) },
   })
   const j = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(`mercado pago ${r.status}: ${j.message || 'erro'}`)
+  if (!r.ok) {
+    const causa = Array.isArray(j.cause) ? j.cause.map((c) => c.description || c.code).filter(Boolean).join('; ') : ''
+    const e = new Error(`mercado pago ${r.status}: ${j.message || j.error || 'erro'}${causa ? ` (${causa})` : ''}`)
+    e.mp = true
+    throw e
+  }
   return j
 }
 
@@ -83,7 +88,7 @@ async function criar(req, res) {
   if (!preco || !['mensal', 'anual'].includes(ciclo)) return res.status(400).json({ erro: 'Plano inválido.' })
   if (!dono.email) return res.status(400).json({ erro: 'Coloque um e-mail na sua conta antes de assinar.' })
   const origem = `https://${req.headers['x-forwarded-host'] || req.headers.host}`
-  const volta = `${origem}/#/plano`
+  const volta = `${origem}/?volta=plano` // sem '#': o app leva para Meu plano com os dados do pagamento
   const aviso = `${origem}/api/assinatura?acao=aviso`
   if (ciclo === 'mensal') {
     // assinatura recorrente: o Mercado Pago cobra todo mês no cartão
@@ -237,6 +242,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ erro: 'ação inválida' })
   } catch (e) {
     console.error('assinatura', e?.message)
-    return res.status(502).json({ erro: 'Não foi possível falar com o Mercado Pago agora.' })
+    // o motivo que o Mercado Pago deu (sem chaves nem dados do cliente) ajuda a acertar a configuração
+    return res.status(502).json({ erro: 'Não foi possível falar com o Mercado Pago agora.', detalhe: String(e?.message || '').slice(0, 300) })
   }
 }

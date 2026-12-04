@@ -155,7 +155,7 @@ export async function criarAssinaturaNuvem({ plano, ciclo, vip }) {
   if (!token) return { ok: false, erro: 'Entre de novo para assinar.' }
   const r = await fetch('/api/assinatura?acao=criar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ plano, ciclo, vip: !!vip }) })
   const j = await r.json().catch(() => ({}))
-  return r.ok && j.link ? { ok: true, link: j.link } : { ok: false, erro: j.erro || 'Não foi possível abrir o pagamento agora.' }
+  return r.ok && j.link ? { ok: true, link: j.link } : { ok: false, erro: [j.erro || 'Não foi possível abrir o pagamento agora.', j.detalhe].filter(Boolean).join(' ') }
 }
 
 // Volta do checkout do Mercado Pago: pede ao servidor para conferir o pagamento na hora (sem
