@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon } from '../components/ui'
 import { usePlano, PLANOS, PRECO_VIP } from '../components/Plano'
-import { criarAssinaturaNuvem } from '../lib/nuvem'
+import { criarAssinaturaNuvem, conferirAssinaturaNuvem } from '../lib/nuvem'
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })
 const data = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '')
@@ -15,6 +15,23 @@ export default function MeuPlano() {
   const [vip, setVip] = useState(true)
   const [abrindo, setAbrindo] = useState('')
   const dono = usuario?.papel === 'admin'
+  // Voltou do Mercado Pago: o endereço traz o pagamento (ou a assinatura). Confere na hora.
+  const [conferindo, setConferindo] = useState(false)
+  useEffect(() => {
+    const href = window.location.href
+    const pagamento = (href.match(/[?&](?:payment_id|collection_id)=(\d+)/) || [])[1]
+    const assinatura = (href.match(/[?&]preapproval_id=([\w-]+)/) || [])[1]
+    if (!pagamento && !assinatura) return
+    window.history.replaceState(null, '', href.replace(/\?.*$/, '')) // tira os dados do endereço
+    setConferindo(true)
+    conferirAssinaturaNuvem({ pagamento, assinatura })
+      .then((r) => {
+        plano.recarregar?.()
+        if (r?.status === 'ativa') toast('Pagamento confirmado! Seu plano já está liberado.', 'sucesso')
+        else if (r?.ignorado === 'pending' || r?.ignorado === 'in_process') toast('Pagamento em análise. Assim que o Mercado Pago aprovar, o plano libera sozinho.', 'info')
+      })
+      .finally(() => setConferindo(false))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const a = plano.assinatura
 
   const assinar = async (id) => {
@@ -35,7 +52,7 @@ export default function MeuPlano() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">
-      <p className={`rounded-2xl px-4 py-3 font-semibold ${situacao.cor}`}>{situacao.txt}</p>
+      <p className={`rounded-2xl px-4 py-3 font-semibold ${situacao.cor}`}>{conferindo ? 'Conferindo o seu pagamento no Mercado Pago…' : situacao.txt}</p>
       {!plano.livre && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">

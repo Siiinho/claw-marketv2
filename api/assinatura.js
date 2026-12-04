@@ -126,12 +126,64 @@ function avisoAutentico(req, idRecurso) {
   const ts = (assinatura.match(/ts=([^,]+)/) || [])[1]
   const v1 = (assinatura.match(/v1=([^,]+)/) || [])[1]
   if (!segredo || !ts || !v1) return false
-  const manifesto = `id:${String(idRecurso).toLowerCase()};request-id:${req.headers['x-request-id'] || ''};ts:${ts};`
+  // como na documentação: data.id da URL (minúsculo) e x-request-id; o que não veio sai do manifesto
+  const idUrl = req.query['data.id'] ?? idRecurso
+  const pedido = req.headers['x-request-id']
+  const manifesto = `${idUrl ? `id:${String(idUrl).toLowerCase()};` : ''}${pedido ? `request-id:${pedido};` : ''}ts:${ts};`
   const esperado = crypto.createHmac('sha256', segredo).update(manifesto).digest('hex')
   try { return crypto.timingSafeEqual(Buffer.from(esperado), Buffer.from(v1)) } catch (_) { return false }
 }
 
 const aceitaTeste = () => env('MP_ACEITAR_TESTE') === '1'
+
+// Pagamento conferido NA API do Mercado Pago: libera, cancela ou ignora. Usado pelo aviso
+// (webhook) e pela volta do checkout (acao=conferir), que cobre aviso atrasado ou perdido.
+async function aplicarPagamento(pg, mercadoEsperado = null) {
+  if (!pg.live_mode && !aceitaTeste()) return { ok: true, ignorado: 'pagamento de teste' }
+  const ref = lerReferencia(pg.external_reference)
+  if (!ref) return { ok: true, ignorado: 'sem referência' }
+  if (mercadoEsperado && ref.mercado !== mercadoEsperado) return { ok: false, ignorado: 'pagamento de outro mercado' }
+  if (['refunded', 'charged_back', 'cancelled'].includes(pg.status)) {
+    await gravar(ref.mercado, { status: 'cancelada', mp_ultimo_pagamento: String(pg.id) })
+    return { ok: true, status: 'cancelada' }
+  }
+  if (pg.status !== 'approved') return { ok: true, ignorado: pg.status } // pendente não libera
+  // confere o valor pago contra o preço do plano (+ VIP), para ninguém pagar menos e liberar
+  const esperado = ref.ciclo === 'anual' ? PRECOS[ref.plano].anual + (ref.vip ? PRECO_VIP : 0) : PRECOS[ref.plano].mensal
+  if (Math.abs(Number(pg.transaction_amount) - esperado) > 0.01) return { ok: true, ignorado: 'valor diferente' }
+  const linha = (await supa(`cm_assinaturas?mercado_id=eq.${encodeURIComponent(ref.mercado)}&select=atual_ate,mp_ultimo_pagamento`))?.[0]
+  if (linha?.mp_ultimo_pagamento === String(pg.id)) return { ok: true, status: 'ativa', repetido: true } // o mesmo pagamento não soma duas vezes
+  const atual = linha?.atual_ate
+  const base = atual && new Date(atual) > new Date() ? atual : new Date().toISOString()
+  await gravar(ref.mercado, {
+    plano: ref.plano, status: 'ativa', ciclo: ref.ciclo === 'anual' ? 'anual' : 'mensal',
+    atual_ate: maisDias(base, ref.ciclo === 'anual' ? 365 : 30 + CARENCIA_DIAS), mp_ultimo_pagamento: String(pg.id),
+  })
+  return { ok: true, status: 'ativa' }
+}
+
+// Volta do checkout: o app manda o payment_id que o Mercado Pago colocou no endereço. O servidor
+// busca o pagamento na API do Mercado Pago (não confia no navegador) e só aceita se for do mercado
+// de quem está logado. Assinatura mensal: confere o último pagamento autorizado da assinatura.
+async function conferir(req, res) {
+  const dono = await donoDoPedido(req)
+  if (!dono) return res.status(401).json({ erro: 'Entre como dono do mercado.' })
+  const { pagamento, assinatura } = req.body || {}
+  if (pagamento && /^\d{1,20}$/.test(String(pagamento))) {
+    const pg = await mp(`/v1/payments/${encodeURIComponent(pagamento)}`)
+    return res.status(200).json(await aplicarPagamento(pg, dono.mercado))
+  }
+  if (assinatura && /^[\w-]{1,64}$/.test(String(assinatura))) {
+    const a = await mp(`/preapproval/${encodeURIComponent(assinatura)}`)
+    const ref = lerReferencia(a.external_reference)
+    if (!ref || ref.mercado !== dono.mercado) return res.status(200).json({ ok: false, ignorado: 'assinatura de outro mercado' })
+    const busca = await mp(`/v1/payments/search?external_reference=${encodeURIComponent(a.external_reference)}&sort=date_created&criteria=desc&limit=1`)
+    const pg = busca?.results?.[0]
+    if (!pg) return res.status(200).json({ ok: true, ignorado: 'sem pagamento ainda' })
+    return res.status(200).json(await aplicarPagamento(pg, dono.mercado))
+  }
+  return res.status(400).json({ erro: 'nada para conferir' })
+}
 
 async function aviso(req, res) {
   const tipo = req.body?.type || req.query.type || req.query.topic
@@ -140,24 +192,7 @@ async function aviso(req, res) {
 
   if (tipo === 'payment') {
     const pg = await mp(`/v1/payments/${encodeURIComponent(id)}`)
-    if (!pg.live_mode && !aceitaTeste()) return res.status(200).json({ ok: true, ignorado: 'pagamento de teste' })
-    const ref = lerReferencia(pg.external_reference)
-    if (!ref) return res.status(200).json({ ok: true, ignorado: 'sem referência' })
-    if (['refunded', 'charged_back', 'cancelled'].includes(pg.status)) {
-      await gravar(ref.mercado, { status: 'cancelada', mp_ultimo_pagamento: String(pg.id) })
-      return res.status(200).json({ ok: true })
-    }
-    if (pg.status !== 'approved') return res.status(200).json({ ok: true, ignorado: pg.status }) // pendente não libera
-    // confere o valor pago contra o preço do plano (+ VIP), para ninguém pagar menos e liberar
-    const esperado = ref.ciclo === 'anual' ? PRECOS[ref.plano].anual + (ref.vip ? PRECO_VIP : 0) : PRECOS[ref.plano].mensal
-    if (Math.abs(Number(pg.transaction_amount) - esperado) > 0.01) return res.status(200).json({ ok: true, ignorado: 'valor diferente' })
-    const atual = (await supa(`cm_assinaturas?mercado_id=eq.${encodeURIComponent(ref.mercado)}&select=atual_ate`))?.[0]?.atual_ate
-    const base = atual && new Date(atual) > new Date() ? atual : new Date().toISOString()
-    await gravar(ref.mercado, {
-      plano: ref.plano, status: 'ativa', ciclo: ref.ciclo === 'anual' ? 'anual' : 'mensal',
-      atual_ate: maisDias(base, ref.ciclo === 'anual' ? 365 : 30 + CARENCIA_DIAS), mp_ultimo_pagamento: String(pg.id),
-    })
-    return res.status(200).json({ ok: true })
+    return res.status(200).json(await aplicarPagamento(pg))
   }
 
   if (tipo === 'subscription_preapproval' || tipo === 'preapproval') {
@@ -198,6 +233,7 @@ export default async function handler(req, res) {
   try {
     if (req.query.acao === 'criar') return await criar(req, res)
     if (req.query.acao === 'aviso') return await aviso(req, res)
+    if (req.query.acao === 'conferir') return await conferir(req, res)
     return res.status(400).json({ erro: 'ação inválida' })
   } catch (e) {
     console.error('assinatura', e?.message)
