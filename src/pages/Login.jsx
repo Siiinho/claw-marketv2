@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, Botao } from '../components/ui'
-import { enderecoDoNome, enderecoValido, enderecoLivre, recuperarSenhaNuvem, nuvemAtiva } from '../lib/nuvem'
+import { enderecoDoNome, enderecoValido, enderecoLivre, recuperarSenhaNuvem, nuvemAtiva, erroSenhaFraca } from '../lib/nuvem'
 import { Link } from 'react-router-dom'
 import { VERSAO_TERMOS } from '../lib/empresa'
 import { RodapeLegal } from './Legal'
@@ -81,7 +81,7 @@ export default function Login() {
       if (modo === 'mercado' && (!enderecoValido(enderecoFinal) || livre === false)) { setErro('Escolha outro endereço para o jornal.'); return }
       const mail = email.trim().toLowerCase()
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { setErro('Escreva um e-mail válido.'); return }
-      if (senha.length < 6) { setErro('A senha precisa de pelo menos 6 caracteres.'); return }
+      if (erroSenhaFraca(senha)) { setErro(erroSenhaFraca(senha)); return }
       if (!aceite) { setErro('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); return }
       const contato = { email: mail, aceiteTermos: VERSAO_TERMOS, aceiteEm: new Date().toISOString() }
       const r = await registrar(modo === 'mercado' ? { nome: mail.split('@')[0], senha, mercadoNome, mercadoEndereco: enderecoFinal, contato } : { nome: mail.split('@')[0], senha, convite, contato })
@@ -206,7 +206,7 @@ export default function Login() {
               </p>
               <div>
                 <label htmlFor="criar-senha" className="mb-1 block text-sm font-medium">Senha</label>
-                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 6 caracteres" autoComplete="new-password" className={CLS} />
+                <input id="criar-senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="8 ou mais, com letras e números" autoComplete="new-password" className={CLS} />
               </div>
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input id="criar-aceite" type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-navy)]" />

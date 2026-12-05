@@ -64,7 +64,7 @@ function Protegida({ chave, children }) {
   const location = useLocation()
   if (carregandoSessao) return <Carregando />
   if (!usuario) return <Navigate to="/login" replace state={{ from: location }} />
-  // Login master no primeiro acesso: troca a senha antes de liberar o resto.
+  // Login marcado para trocar a senha (ex.: o master): troca antes de liberar o resto.
   if (usuario.trocarSenha) return <TrocarSenhaObrigatoria />
   if (chave && !podeVer(usuario.papel, chave)) return <Navigate to="/" replace />
   return children
@@ -90,7 +90,7 @@ function TrocarSenhaObrigatoria() {
     <div className="flex min-h-screen items-center justify-center bg-cream p-4">
       <form onSubmit={enviar} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-6 shadow-lg">
         <h1 className="text-xl font-black text-ink">Crie a senha do administrador</h1>
-        <p className="text-sm text-ink-soft">Este é o primeiro acesso do login master. Troque a senha "admin" por uma só sua, com pelo menos 6 caracteres.</p>
+        <p className="text-sm text-ink-soft">Por segurança, crie uma senha nova só sua antes de continuar: pelo menos 8 caracteres, com letras e números.</p>
         <label className="block text-sm font-medium" htmlFor="nova-senha">Senha nova</label>
         <input id="nova-senha" type="password" autoComplete="new-password" className={cls} value={nova} onChange={(e) => setNova(e.target.value)} />
         <label className="block text-sm font-medium" htmlFor="repetir-senha">Repita a senha nova</label>
