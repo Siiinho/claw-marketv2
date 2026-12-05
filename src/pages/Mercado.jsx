@@ -218,8 +218,8 @@ export default function Mercado() {
                 <div className="sm:col-span-2"><Campo label="Endereço"><input className={inputCls} value={l.endereco} onChange={(e) => setLoja(i, 'endereco', e.target.value)} /></Campo></div>
                 <Campo label="WhatsApp"><input className={inputCls} inputMode="tel" value={l.whatsapp} onChange={(e) => setLoja(i, 'whatsapp', e.target.value)} /></Campo>
                 <Campo label="Telefone"><input className={inputCls} inputMode="tel" value={l.telefone} onChange={(e) => setLoja(i, 'telefone', e.target.value)} /></Campo>
-                <Campo label="Horário (dias de semana)"><input className={inputCls} value={l.horario} onChange={(e) => setLoja(i, 'horario', e.target.value)} placeholder="De segunda a sábado das 07h00 às 21h00" /></Campo>
-                <Campo label="Horário (domingos e feriados)"><input className={inputCls} value={l.horario2 || ''} onChange={(e) => setLoja(i, 'horario2', e.target.value)} placeholder="Aos domingos e feriados das 08h00 às 14h00" /></Campo>
+                <div className="sm:col-span-2"><Campo label="Horário (dias de semana)"><input className={inputCls} value={l.horario} onChange={(e) => setLoja(i, 'horario', e.target.value)} placeholder="De segunda a sábado das 07h00 às 21h00" /></Campo></div>
+                <div className="sm:col-span-2"><Campo label="Horário (domingos e feriados)"><input className={inputCls} value={l.horario2 || ''} onChange={(e) => setLoja(i, 'horario2', e.target.value)} placeholder="Aos domingos e feriados das 08h00 às 14h00" /></Campo></div>
                 <div className="sm:col-span-2"><Campo label="Link do grupo ou comunidade de WhatsApp"><input className={inputCls} inputMode="url" value={l.linkGrupo || ''} onChange={(e) => setLoja(i, 'linkGrupo', e.target.value.trim())} placeholder="https://chat.whatsapp.com/..." /></Campo></div>
                 <label className="flex min-h-11 items-center gap-2 font-semibold text-ink">
                   <input type="checkbox" className="h-5 w-5 accent-[var(--color-navy)]" checked={!!l.estacionamento} onChange={(e) => setLoja(i, 'estacionamento', e.target.checked)} /> Tem estacionamento no local

@@ -44,6 +44,8 @@ export default function Dashboard() {
   const nomeLoja = lojaAtiva === 'todas' ? 'Todas as lojas' : lojas.find((l) => l.id === lojaAtiva)?.nome
   const hojeExtenso = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
   const primeiroNome = (usuario.nome || '').split(' ')[0]
+  // "Bom dia, admin" virava minúsculo: a primeira letra do nome vai maiúscula.
+  const primeiroNomeCap = primeiroNome.charAt(0).toUpperCase() + primeiroNome.slice(1)
 
   const resumo = vencendo.length === 0
     ? 'Nada vence nos próximos 7 dias.'
@@ -58,7 +60,7 @@ export default function Dashboard() {
         <div className="min-w-0">
           <p className="text-sm text-ink-soft first-letter:uppercase">{hojeExtenso}{nomeLoja ? ` · ${nomeLoja}` : ''}</p>
           <h1 className="display-bengala mt-1 text-[34px] leading-[0.95] text-navy md:text-[44px]">
-            {saudacao()}, {primeiroNome}
+            {saudacao()}, {primeiroNomeCap}
           </h1>
         </div>
         <p className={`flex items-center gap-2 text-sm font-semibold ${criticos > 0 ? 'text-critical' : 'text-ink'}`}>
@@ -180,7 +182,9 @@ export default function Dashboard() {
 
           {vencendo.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed border-ink-soft/25 px-4 py-3 text-sm text-ink-soft">
-              Bipe os produtos da gôndola e a validade de cada um aparece aqui, separada por dia.
+              {produtos.length === 0
+                ? 'Nenhum produto bipado ainda — bipe os produtos da gôndola e a validade aparece aqui, separada por dia.'
+                : 'Nenhum produto vence nos próximos 7 dias.'}
             </p>
           ) : (
             <ul className="mt-4 divide-y divide-ink-soft/10">

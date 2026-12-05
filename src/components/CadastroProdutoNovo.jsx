@@ -116,6 +116,9 @@ export default function CadastroProdutoNovo({ inicial, comLote = false, titulo =
           <div className="font-bold text-navy">{titulo}</div>
           <div className="text-xs text-ink-soft">Preencha uma vez e ele fica salvo. Campos com * são obrigatórios.</div>
         </div>
+        {onCancelar && (
+          <Botao variante="contorno" onClick={onCancelar} className="shrink-0 px-3">Cancelar</Botao>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

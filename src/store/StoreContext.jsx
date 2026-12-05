@@ -39,6 +39,10 @@ export const NAV = [
   { key: 'precificacao', label: 'Precificação', path: '/precificacao', icone: 'Percent' },
   { key: 'cartazes', label: 'Cartazes', path: '/cartazes', icone: 'Image' },
   { key: 'jornal', label: 'Jornal de Ofertas', path: '/jornal', icone: 'Newspaper' },
+  { key: 'banners', label: 'Banners', path: '/jornal?tela=divulgar', icone: 'QrCode' },
+  // 'site': o path é só um substituto — o Layout troca pelo endereço do mercado na hora
+  // (caminhoDoMercado('encarte')) e abre em nova aba, pois é um link externo.
+  { key: 'site', label: 'Ver site do cliente', path: '#/encarte', icone: 'Globe', externo: true },
   { key: 'relatorios', label: 'Relatórios', path: '/relatorios', icone: 'BarChart3' },
   { key: 'esg', label: 'Sustentabilidade', path: '/sustentabilidade', icone: 'Leaf' },
   { key: 'scanner', label: 'Conferir validade', path: '/scanner', icone: 'ScanBarcode' },
@@ -53,9 +57,9 @@ export const PERMISSOES = {
   // Administrador: acesso total (inclui Precificação, que envolve custo, Relatórios, Usuários, Config)
   admin: NAV.map((n) => n.key),
   // Gerente: monta ofertas/cartazes/jornal e adiciona produtos à fila — SEM precificação por custo
-  gerente: ['dashboard', 'manual', 'produtos', 'ofertas', 'cartazes', 'jornal', 'scanner', 'visitas'],
+  gerente: ['dashboard', 'manual', 'produtos', 'ofertas', 'cartazes', 'jornal', 'banners', 'site', 'scanner', 'visitas'],
   // Repositor: operação de chão de loja
-  repositor: ['dashboard', 'manual', 'scanner'],
+  repositor: ['dashboard', 'manual', 'scanner', 'site'],
 }
 
 export const CARGOS = { admin: 'Administrador', gerente: 'Gerente', repositor: 'Repositor' }

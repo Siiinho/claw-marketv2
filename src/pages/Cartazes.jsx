@@ -6,6 +6,7 @@ import CentralArtes from '../components/CentralArtes'
 import { useGuia } from '../components/Guia'
 import { BotaoAplicarTodos } from '../components/SeletorSelo'
 import EditorCartaz from '../components/cartazes/EditorCartaz'
+import { ehOvo, unidadeOvo } from '../components/PaginaTemplate'
 import { CartazModelo, MODELOS_CARTAZ, ehClassico, templateCartaz } from '../components/cartazes/cartazPincel'
 import { percentDesc, dataISOmaisDias, paraNumero } from '../lib/utils'
 
@@ -38,6 +39,16 @@ export default function Cartazes() {
     if (promo) return promo
     const o = ofertaDoProduto(p.id)
     return o ? p.precoNormal * (1 - o.desconto / 100) : p.precoNormal
+  }
+
+  // Unidade que o editor mostra ao abrir: a do cadastro, corrigida quando o ovo
+  // está como KG (nunca é por quilo: DZ na cartela de 12, UN no resto).
+  const unidadeEditor = (p) => {
+    if (ehOvo(p.nome)) {
+      if (p.unidade && p.unidade !== 'KG') return p.unidade
+      return unidadeOvo(p.nome) === 'DZ' ? 'DZ' : 'UN'
+    }
+    return p.unidade || (p.setor === 'hortifruti' ? 'KG' : 'UN')
   }
 
   // O cartaz usa os textos próprios quando existem (p.cartaz) e o modelo escolhido para ele.
@@ -83,7 +94,7 @@ export default function Cartazes() {
       nome: c.nome || p.nome || '',
       marca: c.marca ?? p.marca ?? '',
       gramagem: c.gramagem ?? p.gramagem ?? '',
-      unidade: p.unidade || (p.setor === 'hortifruti' ? 'KG' : 'UN'),
+      unidade: unidadeEditor(p),
       precoNormal: paraCampo(p.precoNormal),
       precoPromo: paraCampo(p.precoPromo),
       ajuste: p.ajusteCartaz || ajustePadrao,
@@ -114,7 +125,7 @@ export default function Cartazes() {
       precoNormal: normal,
       precoPromo: promo,
       // A unidade só é gravada quando foi trocada (sem ela, o jornal usa a do setor).
-      ...(rascunho.unidade !== (original.unidade || (original.setor === 'hortifruti' ? 'KG' : 'UN')) ? { unidade: rascunho.unidade } : {}),
+      ...(rascunho.unidade !== unidadeEditor(original) ? { unidade: rascunho.unidade } : {}),
       // Predefinido: o ajuste vale para todos os cartazes que não têm ajuste próprio.
       ajusteCartaz: usarComoPadrao ? null : (rascunho.ajuste || null),
       cartaz: {
@@ -228,7 +239,7 @@ export default function Cartazes() {
                 </div>
                 <p className="mt-1.5 text-xs text-ink-soft">{temOferta ? 'Este produto está numa oferta da aba Ofertas. O preço que você escrever aqui vale no lugar dela.' : 'Deixe o preço da oferta vazio para mostrar só o preço normal.'}</p>
                 <div className="mt-3">
-                  <Segmentado rotulo="Vendido por" valor={rascunho.unidade} onChange={(v) => mudar('unidade', v)} opcoes={[['UN', 'Por unidade'], ['KG', 'Por quilo (KG)'], ...(original.unidade && !['UN', 'KG'].includes(original.unidade) ? [[original.unidade, `Por ${original.unidade}`]] : [])]} />
+                  <Segmentado rotulo="Vendido por" valor={rascunho.unidade} onChange={(v) => mudar('unidade', v)} opcoes={[['UN', 'Por unidade'], ['KG', 'Por quilo (KG)'], ...(original && ehOvo(original.nome) ? [['DZ', 'Por dúzia (DZ)']] : []), ...(original.unidade && !['UN', 'KG', 'DZ'].includes(original.unidade) ? [[original.unidade, `Por ${original.unidade}`]] : [])]} />
                 </div>
               </div>
 

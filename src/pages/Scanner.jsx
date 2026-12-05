@@ -40,6 +40,9 @@ export default function Scanner() {
   const buscaNome = useBuscaNome(codigo, produtos)
   const { porNome, sugestoes, procurandoNome, destaque, setDestaque } = buscaNome
   const [abrindo, setAbrindo] = useState(null) // código escolhido na lista, até o produto abrir
+  const [avisoBusca, setAvisoBusca] = useState('') // aviso embaixo do campo (ex.: busca vazia)
+  const [duplicado, setDuplicado] = useState(null) // { codigo, nome } já bipado nesta sessão: pede confirmação
+  const [mostrarCadastro, setMostrarCadastro] = useState(false) // código não encontrado: só abre o cadastro se a pessoa escolher
 
   const escolherSugestao = async (item) => {
     if (buscando) return
@@ -50,9 +53,26 @@ export default function Scanner() {
   }
 
   // `escolher`: Enter pega o item marcado da lista; tocar no botão nunca escolhe por conta própria.
-  const buscar = async (cod, { escolher = false } = {}) => {
+  // `confirmarDuplicado`: a pessoa já confirmou que quer bipar de novo um código desta sessão.
+  const buscar = async (cod, { escolher = false, confirmarDuplicado = false } = {}) => {
     const c = (cod ?? codigo).trim()
-    if (!c || buscando) return undefined
+    if (buscando) return undefined
+    if (!c) {
+      setAvisoBusca('Digite ou bipe o código de barras.')
+      inputRef.current?.focus()
+      return undefined
+    }
+    setAvisoBusca('')
+    // Já bipado nesta sessão: avisa antes de confirmar e pede confirmação para bipar de novo.
+    if (!confirmarDuplicado) {
+      const jaBipado = historico.find((h) => h.codigoBarras === c)
+      if (jaBipado) {
+        setDuplicado({ codigo: c, nome: jaBipado.nome })
+        return undefined
+      }
+    }
+    setDuplicado(null)
+    setMostrarCadastro(false)
     if (ehBuscaPorNome(c)) {
       if (sugestoes.length && (escolher || sugestoes.length === 1)) return escolherSugestao(sugestoes[destaque])
       return toast(sugestoes.length ? 'Toque no produto certo da lista.' : procurandoNome ? 'Procurando pelo nome...' : 'Nenhum produto com esse nome. Tente outra palavra ou o código de barras.', 'info')
@@ -215,6 +235,7 @@ export default function Scanner() {
       {
         id: `${resultado.id}-${validadeLote}-${Date.now()}`,
         produtoId: resultado.id,
+        codigoBarras: resultado.codigoBarras,
         nome: resultado.nome,
         imagem: resultado.imagem,
         setor: resultado.setor,
@@ -240,6 +261,9 @@ export default function Scanner() {
   const proximo = () => {
     setResultado(undefined)
     setVeredito(null)
+    setMostrarCadastro(false)
+    setDuplicado(null)
+    setAvisoBusca('')
     setCodigo('')
     setValidadeLote('')
     setCodigoLote('')
@@ -280,7 +304,7 @@ export default function Scanner() {
               ref={inputRef}
               autoFocus
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value)}
+              onChange={(e) => { setCodigo(e.target.value); if (avisoBusca) setAvisoBusca('') }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') { e.preventDefault(); buscar(undefined, { escolher: true }) }
                 else if (e.key === 'ArrowDown' && sugestoes.length) { e.preventDefault(); setDestaque((i) => Math.min(sugestoes.length - 1, i + 1)) }
@@ -304,7 +328,14 @@ export default function Scanner() {
           </Botao>
         </div>
 
-        {porNome && <SugestoesNome codigo={codigo} busca={buscaNome} onEscolher={escolherSugestao} carregando={abrindo} onCadastrar={(nome) => { setCodigoNovo(''); setNomeNovo(nome); setVeredito(null); setResultado(null); setCodigo('') }} />}
+        {avisoBusca && (
+          <div role="alert" className="mt-3 flex items-center gap-2 rounded-xl border border-[#d81e29]/30 bg-[#d81e29]/5 px-3 py-2 text-sm font-medium text-ink">
+            <Icon name="AlertCircle" size={16} className="shrink-0 text-[#d81e29]" />
+            {avisoBusca}
+          </div>
+        )}
+
+        {porNome && <SugestoesNome codigo={codigo} busca={buscaNome} onEscolher={escolherSugestao} carregando={abrindo} onCadastrar={(nome) => { setCodigoNovo(''); setNomeNovo(nome); setVeredito(null); setResultado(null); setMostrarCadastro(true); setCodigo('') }} />}
 
         {buscando && (
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-cream-200 px-3 py-2 text-sm font-medium text-ink">
@@ -322,30 +353,68 @@ export default function Scanner() {
           </div>
         )}
 
+        {duplicado && (
+          <div role="alert" className="mt-3 rounded-xl border border-[#ffb020]/60 bg-[#fff4e5] p-3">
+            <p className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Icon name="AlertTriangle" size={17} className="shrink-0 text-[#86590b]" />
+              Este produto já foi bipado
+            </p>
+            <p className="mt-1 text-sm text-ink">
+              {duplicado.nome ? `${duplicado.nome} ` : ''}(código {duplicado.codigo}) já foi conferido nesta sessão. Quer bipar de novo mesmo assim?
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Botao onClick={() => { const c = duplicado.codigo; setDuplicado(null); buscar(c, { confirmarDuplicado: true }) }} className="min-h-11">Bipar de novo</Botao>
+              <Botao variante="contorno" onClick={() => { setDuplicado(null); inputRef.current?.focus() }} className="min-h-11">Voltar</Botao>
+            </div>
+          </div>
+        )}
+
         {produtos.length > 0 && <div className="mt-4">
           <p className="mb-1.5 text-sm font-semibold text-ink">Atalhos da loja</p>
           <div className="flex flex-wrap gap-1.5">
             {produtos.slice(0, 8).map((p) => (
-              <button key={p.id} onClick={() => buscar(p.codigoBarras)} title={p.nome} className="num-tab min-h-8 rounded-full border border-ink-soft/20 bg-white px-3 text-xs text-ink hover:border-ink-soft/45">
-                {p.codigoBarras}
+              <button key={p.id} onClick={() => buscar(p.codigoBarras)} title={`${p.nome} — ${p.codigoBarras}`} className="flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-ink-soft/20 bg-white py-1 pl-1 pr-3 text-xs text-ink hover:border-ink-soft/45">
+                <ProdutoThumb produto={p} size={24} />
+                <span className="min-w-0 truncate font-semibold">{p.nome}</span>
+                <span className="num-tab shrink-0 text-ink-soft">{p.codigoBarras}</span>
               </button>
             ))}
           </div>
         </div>}
       </Secao>
 
-      {resultado === null && (
-        // Código que não existe em lugar nenhum: passo de cadastro e depois segue para a validade.
+      {resultado === null && !mostrarCadastro && (
+        // Código que não existe em lugar nenhum: pergunta antes de abrir o cadastro longo.
+        <div role="alert" className="anim-in mt-3 rounded-xl border border-navy/15 bg-cream p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy text-white"><Icon name="PackageSearch" size={19} /></span>
+            <div className="min-w-0 flex-1">
+              <div className="font-bold text-navy">Código não encontrado. Quer cadastrar este produto?</div>
+              <div className="mt-0.5 text-sm text-ink-soft">
+                {codigoNovo ? <>O código <span className="num-tab font-semibold text-ink">{codigoNovo}</span> não está no cadastro nem no catálogo.</> : 'Esse código não está no cadastro nem no catálogo.'}
+                {' '}Se for um produto novo, cadastre uma vez só e ele fica salvo.
+              </div>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Botao variante="contorno" onClick={() => { setResultado(undefined); setCodigo(''); setCodigoNovo(''); inputRef.current?.focus() }} className="justify-center">Voltar</Botao>
+            <Botao onClick={() => setMostrarCadastro(true)} className="min-h-11 justify-center"><Icon name="PackagePlus" size={16} /> Cadastrar produto</Botao>
+          </div>
+        </div>
+      )}
+
+      {resultado === null && mostrarCadastro && (
         <CadastroProdutoNovo
           key={`${codigoNovo}|${nomeNovo}`}
           inicial={{ codigoBarras: codigoNovo.replace(/\D/g, ''), nome: nomeNovo }}
           toast={toast}
           textoSalvar="Cadastrar e informar a validade"
-          onCancelar={() => { setResultado(undefined); setCodigo(''); inputRef.current?.focus() }}
+          onCancelar={() => { setMostrarCadastro(false); inputRef.current?.focus() }}
           onSalvar={(novo) => {
             const produto = { ...novo, validade: '', naFila: false, origemFila: null }
             salvarProduto(produto)
             setResultado(produto)
+            setMostrarCadastro(false)
             setValidadeLote('')
             setCodigoLote('')
             setQuantidadeLote('1')
