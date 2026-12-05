@@ -29,8 +29,10 @@ const semPrefixo = (id, m = mercadoLogin) => {
   return p && String(id).startsWith(p) ? String(id).slice(p.length) : id
 }
 // Endereço público de uma página do mercado: o jornal fica no endereço exclusivo dele
-// (#/bom-preco) e o WhatsApp em #/bom-preco/whatsapp. O Bengala segue em #/encarte e #/whatsapp.
+// (#/bom-preco) e o WhatsApp em #/bom-preco/whatsapp. O jornal do Bengala fica em #/bengala (desde
+// 05/12/2026 o #/encarte é o jornal de demonstração do ClawMarket) e o WhatsApp dele segue em #/whatsapp.
 export function caminhoDoMercado(pagina, m = mercadoAtual()) {
+  if ((!m || m === MERCADO_PADRAO) && (pagina === 'encarte' || pagina === 'folhear')) return `#/${MERCADO_PADRAO}`
   if (!m || m === MERCADO_PADRAO) return `#/${pagina}`
   return pagina === 'encarte' || pagina === 'folhear' ? `#/${m}` : `#/${m}/${pagina}`
 }

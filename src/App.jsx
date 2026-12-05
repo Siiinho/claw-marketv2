@@ -58,7 +58,7 @@ function ehSiteDoCliente(hash) {
   return !TELAS_DO_APP.has(primeiro)
 }
 
-// Site do cliente de outro mercado: #/m/<mercado>/encarte (o Bengala segue em #/encarte).
+// Site do cliente de um mercado: #/<mercado> ou #/m/<mercado>/encarte (o Bengala em #/bengala; #/encarte é a demonstração).
 function DoMercado({ children }) {
   const { mercado } = useParams()
   definirMercadoSite(mercado)
@@ -119,8 +119,9 @@ export default function App() {
       {comAbertura && <AberturaApp pronto={!carregandoSessao} />}
       <Suspense fallback={<Carregando />}>
         <Routes>
-          {/* público: o link da tag NFC abre aqui, sem login */}
-          <Route path="/encarte" element={<Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense>} />
+          {/* público: jornal de DEMONSTRAÇÃO (marca "SUA LOGO AQUI", produtos e preços de exemplo), sem login
+              e sem nuvem. É o link dos materiais de divulgação. O jornal real do Bengala fica em #/bengala. */}
+          <Route path="/encarte" element={<Suspense fallback={<TelaAbertura demo />}><JornalPapel demo /></Suspense>} />
           {/* a versão em lista, para comparar */}
           <Route path="/encarte-lista" element={<EncarteDigital />} />
           {/* protótipo: o mesmo encarte com cara de jornal impresso */}

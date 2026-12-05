@@ -209,7 +209,11 @@ mesma variável em *Environment Variables*. Nunca use o prefixo `VITE_` nessa ch
 
 ## 📰 Encarte digital (link da tag NFC)
 
-- Página pública: `#/encarte` (sem login), no formato de post de supermercado
+- `#/encarte` é o **jornal de demonstração** do ClawMarket (marca "SUA LOGO AQUI", produtos e
+  preços de exemplo, sem login e sem nuvem; dados em `src/data/jornalDemo.js`). É o link dos
+  materiais de divulgação e sempre abre com ofertas.
+- Jornal publicado de cada mercado (sem login): `#/<endereço do mercado>`; o do Bengala é `#/bengala`.
+  No formato de post de supermercado
   (topo da campanha + grade 3×3 ou 1 destaque + 7), responsiva no celular e no PC.
 - No Jornal: escolha tema, layout e, se quiser, envie o **fundo do template**
   (arte 1080 × 1350 exportada sem produtos, logo e validade). Clique **Publicar agora**.
@@ -220,7 +224,7 @@ mesma variável em *Environment Variables*. Nunca use o prefixo `VITE_` nessa ch
 1. No PC da loja rode `npm run dev` (ou `npm run build && npm run preview`). O servidor
    já escuta na rede (`host: true`), então o terminal mostra um endereço `Network`.
 2. Em **Jornal › Encarte digital** aparece "Site no ar" com o link para gravar na tag NFC
-   (ex.: `http://192.168.0.10:5173/#/encarte`) e o botão **Copiar**. Use um IP fixo no PC
+   (ex.: `http://192.168.0.10:5173/#/bengala`) e o botão **Copiar**. Use um IP fixo no PC
    (reserva de DHCP no roteador) para a tag não perder o endereço.
 3. **Publicar agora** manda o encarte para `server/encarteServidor.js`, que guarda a versão
    em `dados/encarte/encarte.json` e as fotos em `dados/encarte/img/` (fora do Git).

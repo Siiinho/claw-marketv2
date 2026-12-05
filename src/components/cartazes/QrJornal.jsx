@@ -4,8 +4,9 @@ import QRCode from 'qrcode'
 // ao lado da logo, para o cliente apontar a câmera na gôndola e abrir o jornal no celular.
 import { caminhoDoMercado, mercadoAtual, MERCADO_PADRAO } from '../../lib/nuvem'
 
-const LINK_BENGALA = import.meta.env.VITE_LINK_ENCARTE || 'https://claw-marketv2.vercel.app/#/encarte'
-// Bengala: o link de sempre (está nas tags e cartazes impressos); outro mercado: o endereço dele.
+// #/encarte virou o jornal de demonstração (05/12/2026): o jornal do Bengala fica em #/bengala.
+const LINK_BENGALA = (import.meta.env.VITE_LINK_ENCARTE || 'https://claw-marketv2.vercel.app/#/bengala').replace(/#\/encarte$/, '#/bengala')
+// Bengala: o endereço próprio dele; outro mercado: o endereço dele.
 export const linkJornal = () => (mercadoAtual() === MERCADO_PADRAO ? LINK_BENGALA : `https://claw-marketv2.vercel.app/${caminhoDoMercado('encarte')}`)
 export const LINK_JORNAL = LINK_BENGALA
 
