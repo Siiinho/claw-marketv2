@@ -10,7 +10,7 @@ import {
 import { uid, statusValidade, paraNumero } from '../lib/utils'
 import { restaurarImagensSalvas } from '../lib/produtoApi'
 import { lerItemNuvem,
-  nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite,
+  nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite, erroSenhaFraca,
   listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem, subirFotoDoJornal,
 } from '../lib/nuvem'
 import { fotoDoCatalogo, ehFotoDaPastaLocal } from '../lib/catalogoBengala'
@@ -27,7 +27,9 @@ const DADOS_USUARIO_PREFIX = 'clawmarket:dados:v2:'
 // Dados da loja: um só conjunto para todos os logins (antes cada login tinha o seu).
 const DADOS_LOJA_KEY = 'clawmarket:dados-loja:v3'
 // Login master: existe sempre, é administrador e entra sempre com admin / admin (escolha do mercado).
-const MASTER = { id: 'master-admin', nome: 'admin', papel: 'admin', cargo: 'Administrador', senha: 'admin', master: true, trocarSenha: false }
+// Modo sem nuvem (só no aparelho): o master começa com a senha "admin" mas fica BLOQUEADO na
+// tela de troca de senha até criar uma senha forte.
+const MASTER = { id: 'master-admin', nome: 'admin', papel: 'admin', cargo: 'Administrador', senha: 'admin', master: true, trocarSenha: true }
 const StoreContext = createContext(null)
 
 // ===== Permissões por papel =====
@@ -95,7 +97,8 @@ function comMaster(lista) {
   const master = lista.find((c) => c.master || c.id === MASTER.id)
   // Um login comum chamado "admin" criado antes do master passa a se chamar "admin (antigo)".
   const semConflito = outras.map((c) => (c.nome?.toLowerCase() === 'admin' ? { ...c, nome: 'admin (antigo)' } : c))
-  return [{ ...MASTER, ...(master || {}), master: true, papel: 'admin', nome: 'admin', senha: 'admin', trocarSenha: false }, ...semConflito]
+  const senha = master?.senha && master.senha !== 'admin' ? master.senha : 'admin'
+  return [{ ...MASTER, ...(master || {}), master: true, papel: 'admin', nome: 'admin', senha, trocarSenha: senha === 'admin' || erroSenhaFraca(senha) !== '' }, ...semConflito]
 }
 
 function carregarContas(legado) {
@@ -275,7 +278,7 @@ export function StoreProvider({ children }) {
       if (mercadoNome !== undefined && String(mercadoNome).trim().length < 3) return { ok: false, erro: 'Escreva o nome do mercado.' }
       if (convite !== undefined && nuvem && !(await nomeDoConvite(convite))) return { ok: false, erro: 'Código do mercado não encontrado. Peça o código ao dono do mercado.' }
       if (nomeT.toLowerCase() === 'admin' || nomeT.toLowerCase().startsWith('admin ')) return { ok: false, erro: 'Esse nome é reservado. Escolha outro.' }
-      if (senha.length < 4) return { ok: false, erro: 'A senha precisa de pelo menos 4 caracteres.' }
+      if (erroSenhaFraca(senha)) return { ok: false, erro: erroSenhaFraca(senha) }
       if (nuvem) {
         const r = await criarContaNuvem({ nome: nomeT, senha, mercadoNome, mercadoEndereco, convite, contato })
         if (r.ok) setUsuario(r.usuario)
@@ -300,10 +303,9 @@ export function StoreProvider({ children }) {
     setUsuario(null)
   }, [nuvem])
 
-  // Troca de senha (a tela só aparece se o perfil estiver marcado para trocar; o master não troca).
+  // Troca de senha (a tela só aparece se o perfil estiver marcado para trocar ou pelo link de "Esqueci minha senha").
   const trocarSenha = useCallback(async (nova) => {
-    if (!nova || nova.length < 6) return { ok: false, erro: 'A senha nova precisa de pelo menos 6 caracteres.' }
-    if (nova === 'admin') return { ok: false, erro: 'Escolha uma senha diferente de "admin".' }
+    if (erroSenhaFraca(nova)) return { ok: false, erro: erroSenhaFraca(nova) }
     if (nuvem) {
       if (!(await trocarSenhaNuvem(nova))) return { ok: false, erro: 'Não foi possível trocar a senha agora.' }
     } else {
