@@ -117,9 +117,23 @@ export default defineConfig(({ mode }) => {
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/api\//],
+        // A página (index.html) NÃO fica no precache: com internet ela vem sempre do servidor, então quem
+        // abre o link depois de um deploy já vê a versão nova (antes o celular mostrava por alguns segundos a
+        // versão guardada, por exemplo a abertura antiga do #/encarte com a logo do Bengala, e só então
+        // recarregava). Sem internet, usa a última página guardada.
+        globPatterns: ['**/*.{js,css}'],
+        navigateFallback: null,
         clientsClaim: true,
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'clawmarket-paginas-v1',
+              expiration: { maxEntries: 8 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin &&
