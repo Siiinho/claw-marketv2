@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useStore, NAV, podeVer } from '../store/StoreContext'
 import { Icon, ImagemAba } from './ui'
+import { caminhoDoMercado } from '../lib/nuvem'
 import { InstallButton, OfflineBadge } from './Pwa'
 import { useGuia, BarraGuia } from './Guia'
 import { usePlano } from './Plano'
@@ -64,16 +65,29 @@ export default function Layout() {
   const guia = useGuia()
   const plano = usePlano()
   const travadaPlano = (path) => !plano.libera(path)
-  const travada = (path) => !guia.liberada(path) || travadaPlano(path)
+  // 'Banners' usa /jornal?tela=divulgar: sem a query, trava junto com o Jornal
+  // (libera() e liberada() comparam o caminho exato e não conheceriam a query).
+  const caminhoBase = (path) => String(path).split('?')[0]
+  const travada = (path) => !guia.liberada(caminhoBase(path)) || travadaPlano(caminhoBase(path))
   const avisar = (path) => (travadaPlano(path) ? toast(usuario.papel === 'admin' ? plano.motivo(path) : 'Essa tela não está no plano do mercado. Fale com o dono.', 'erro') : guia.avisarTrava())
   const naTrava = (path) => (e) => { if (travada(path)) { e.preventDefault(); avisar(path) } }
   const cadeado = (path) => travada(path) && (
     <><Icon name="Lock" size={13} className="shrink-0 opacity-80" aria-hidden="true" /><span className="sr-only"> (libera no fim do guia)</span></>
   )
+  // Banners e "Ver site do cliente" não têm imagem 3D de aba (abas/*.webp): usam o ícone
+  // lucide do NAV. O resto continua com a imagem 3D de sempre.
+  const SEM_IMAGEM_ABA = new Set(['banners', 'site'])
+  const iconeAba = (n, size) => (SEM_IMAGEM_ABA.has(n.key)
+    ? <Icon name={n.icone} size={size} className="shrink-0 text-navy" />
+    : <ImagemAba id={n.key} size={size} />)
 
   const atual = NAV.find((n) => n.path === location.pathname) || NAV[0]
-  // "Meu plano" só para quem assina (o Bengala é cortesia e não vê)
-  const itensVisiveis = NAV.filter((n) => podeVer(usuario.papel, n.key) && (n.key !== 'plano' || !plano.livre))
+  // "Meu plano" aparece para todo mundo que tem permissão — inclusive cortesia
+  // (a página já trata cortesia e a rota /plano nunca trava).
+  // O item externo ('Ver site do cliente') resolve o endereço do mercado na hora.
+  const itensVisiveis = NAV
+    .filter((n) => podeVer(usuario.papel, n.key))
+    .map((n) => (n.externo ? { ...n, path: caminhoDoMercado('encarte') } : n))
   const itensPrincipais = MENU_PRINCIPAL
     .map((key) => itensVisiveis.find((n) => n.key === key))
     .filter(Boolean)
@@ -170,17 +184,33 @@ export default function Layout() {
                 {maisAberto && (
                   <div className="menu-in absolute left-0 top-[calc(100%+6px)] w-60 origin-top-left rounded-xl border border-navy/10 bg-white p-1.5 text-ink shadow-[0_12px_32px_rgba(8,43,79,.18)]">
                     {itensSecundarios.map((n) => (
-                      <NavLink
-                        key={n.key}
-                        to={n.path}
-                        onClick={naTrava(n.path)}
-                        aria-disabled={travada(n.path) || undefined}
-                        className={({ isActive }) => `flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] font-medium ${isActive ? 'bg-cream-200 font-semibold text-navy' : 'text-ink hover:bg-cream'} ${travada(n.path) ? 'opacity-55' : ''}`}
-                      >
-                        <ImagemAba id={n.key} size={26} />
-                        <span className="min-w-0 flex-1">{n.label}</span>
-                        {cadeado(n.path)}
-                      </NavLink>
+                      // Externo ("Ver site do cliente"): abre o site em nova aba, sem trava
+                      // de plano/guia — o site é público.
+                      n.externo ? (
+                        <a
+                          key={n.key}
+                          href={n.path}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] font-medium text-ink hover:bg-cream"
+                        >
+                          {iconeAba(n, 26)}
+                          <span className="min-w-0 flex-1">{n.label}</span>
+                          <Icon name="ExternalLink" size={14} className="shrink-0 opacity-60" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <NavLink
+                          key={n.key}
+                          to={n.path}
+                          onClick={naTrava(n.path)}
+                          aria-disabled={travada(n.path) || undefined}
+                          className={({ isActive }) => `flex items-center gap-3 rounded-lg px-2.5 py-2 text-[15px] font-medium ${isActive ? 'bg-cream-200 font-semibold text-navy' : 'text-ink hover:bg-cream'} ${travada(n.path) ? 'opacity-55' : ''}`}
+                        >
+                          {iconeAba(n, 26)}
+                          <span className="min-w-0 flex-1">{n.label}</span>
+                          {cadeado(n.path)}
+                        </NavLink>
+                      )
                     ))}
                   </div>
                 )}
@@ -342,18 +372,34 @@ export default function Layout() {
             {secundariosMobile.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
                 {secundariosMobile.map((n) => (
-                  <NavLink
-                    key={n.key}
-                    to={n.path}
-                    onClick={naTrava(n.path)}
-                    aria-disabled={travada(n.path) || undefined}
-                    className={({ isActive }) => `relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-semibold ${isActive ? 'border-navy bg-navy/[0.06] text-navy' : 'border-navy/10 text-ink'} ${travada(n.path) ? 'opacity-55' : ''}`}
-                  >
-                    <ImagemAba id={n.key} size={30} />
-                    {n.label}
-                    {travada(n.path) && <Icon name="Lock" size={14} className="absolute right-2 top-2" aria-hidden="true" />}
-                    {travada(n.path) && <span className="sr-only"> (libera no fim do guia)</span>}
-                  </NavLink>
+                  // Externo ("Ver site do cliente"): abre o site em nova aba, sem trava
+                  // de plano/guia — o site é público.
+                  n.externo ? (
+                    <a
+                      key={n.key}
+                      href={n.path}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border border-navy/10 p-2 text-center text-xs font-semibold text-ink"
+                    >
+                      {iconeAba(n, 30)}
+                      {n.label}
+                      <Icon name="ExternalLink" size={12} className="absolute right-2 top-2 opacity-60" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <NavLink
+                      key={n.key}
+                      to={n.path}
+                      onClick={naTrava(n.path)}
+                      aria-disabled={travada(n.path) || undefined}
+                      className={({ isActive }) => `relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-semibold ${isActive ? 'border-navy bg-navy/[0.06] text-navy' : 'border-navy/10 text-ink'} ${travada(n.path) ? 'opacity-55' : ''}`}
+                    >
+                      {iconeAba(n, 30)}
+                      {n.label}
+                      {travada(n.path) && <Icon name="Lock" size={14} className="absolute right-2 top-2" aria-hidden="true" />}
+                      {travada(n.path) && <span className="sr-only"> (libera no fim do guia)</span>}
+                    </NavLink>
+                  )
                 ))}
               </div>
             )}

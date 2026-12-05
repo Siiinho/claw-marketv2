@@ -101,8 +101,26 @@ export const contornoTexto = (cor, px = 4) =>
 export const fonteQueCabe = (texto, largura, max, fator = 0.62) =>
   Math.min(max, largura / Math.max(1, String(texto || '').length * fator))
 
+// Ovo de granja nunca é vendido por quilo: se a unidade vier KG (ou faltar e o
+// setor hortifruti empurrar KG), corrige para DZ na cartela de 12 e UNI no resto.
+// Ovo de Páscoa e Ovomaltine não são ovo de granja e ficam fora da regra.
+export const ehOvo = (nome) => {
+  const n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim()
+  if (!/^OVOS?\b/.test(n)) return false
+  if (/\bPASCOA\b/.test(n) || n.includes('OVOMALTINE')) return false
+  return true
+}
+export const unidadeOvo = (nome) => {
+  const n = String(nome || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+  // cartela/dúzia de 12: "C 12", "C/12", "12 UND", "12 UN"
+  return /\bC\s*\/?\s*12\b|\b12\s*(UND|UN|UNID|UNIDADES?)\b/.test(n) ? 'DZ' : 'UNI'
+}
 export function unidadeDe(produto) {
-  if (produto.unidade) return produto.unidade
+  if (produto.unidade) {
+    if (produto.unidade === 'KG' && ehOvo(produto.nome)) return unidadeOvo(produto.nome)
+    return produto.unidade
+  }
+  if (ehOvo(produto.nome)) return unidadeOvo(produto.nome)
   return produto.setor === 'hortifruti' ? 'KG' : 'UNI'
 }
 

@@ -53,13 +53,20 @@ export default function Precificacao() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-ink-soft">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 max-w-xl flex-1 break-words text-sm text-ink-soft">
           Quanto mais perto do vencimento, maior o desconto. Ajuste as faixas, confira a prévia e aplique as ofertas de uma vez.
         </p>
-        <Botao onClick={aplicarTodas} disabled={semOferta.length === 0}>
-          <Icon name="Wand2" size={16} /> Aplicar {semOferta.length ? plural(semOferta.length, 'oferta', 'ofertas') : 'ofertas'}
-        </Botao>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Botao onClick={aplicarTodas} disabled={semOferta.length === 0}>
+            <Icon name="Wand2" size={16} /> <span>Aplicar {semOferta.length ? plural(semOferta.length, 'oferta', 'ofertas') : 'ofertas'}</span>
+          </Botao>
+          {semOferta.length === 0 && (
+            <p className="max-w-56 text-right text-xs leading-snug text-ink-soft">
+              {candidatos.length === 0 ? 'Nenhum produto nas faixas — ajuste as faixas para aplicar.' : 'Todas as ofertas das faixas já foram aplicadas.'}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
@@ -67,13 +74,13 @@ export default function Precificacao() {
         <Secao titulo="Faixas de desconto" descricao="Faltando até tantos dias para vencer, o produto ganha tanto de desconto.">
           <ul className="space-y-2">
             {[...regras].sort((a, b) => a.diasMax - b.diasMax).map((r) => (
-              <li key={r.id} className="flex items-center gap-2 rounded-xl border border-ink-soft/15 bg-cream/60 p-2 text-sm text-ink">
-                <span className="pl-1">Até</span>
-                <input type="number" min="0" aria-label="Dias para vencer" value={r.diasMax} onChange={(e) => editFaixa(r.id, 'diasMax', e.target.value)} className={`${inputCls} num-tab px-2 py-1.5 text-center`} style={{ width: '3.5rem', flex: 'none' }} />
-                <span>dias</span>
+              <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-soft/15 bg-cream/60 p-2 text-sm text-ink">
+                <span className="shrink-0 whitespace-nowrap pl-1">Até</span>
+                <input type="number" min="0" aria-label="Dias para vencer" value={r.diasMax} onChange={(e) => editFaixa(r.id, 'diasMax', e.target.value)} className={`${inputCls} num-tab px-2 py-1.5 text-center`} style={{ width: '4.25rem', flex: 'none' }} />
+                <span className="shrink-0 whitespace-nowrap">dias</span>
                 <Icon name="ArrowRight" size={15} className="shrink-0 text-ink-soft" />
-                <input type="number" min="1" max="90" aria-label="Desconto em porcentagem" value={r.desconto} onChange={(e) => editFaixa(r.id, 'desconto', e.target.value)} className={`${inputCls} num-tab px-2 py-1.5 text-center`} style={{ width: '3.5rem', flex: 'none' }} />
-                <span className="font-semibold">% off</span>
+                <input type="number" min="1" max="90" aria-label="Desconto em porcentagem" value={r.desconto} onChange={(e) => editFaixa(r.id, 'desconto', e.target.value)} className={`${inputCls} num-tab px-2 py-1.5 text-center`} style={{ width: '4.25rem', flex: 'none' }} />
+                <span className="shrink-0 whitespace-nowrap font-semibold">% off</span>
                 <button onClick={() => removeFaixa(r.id)} aria-label="Remover faixa" className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-soft hover:bg-critical/10 hover:text-critical"><Icon name="Trash2" size={16} /></button>
               </li>
             ))}

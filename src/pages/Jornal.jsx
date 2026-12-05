@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/StoreContext'
 import { Icon, ProdutoThumb, EmptyState, Botao, Campo, inputCls, Modal, Secao, Rotulo, Escolha, ImagemSetor } from '../components/ui'
 import ScannerJornal from '../components/ScannerJornal'
@@ -17,7 +18,7 @@ import SeletorTema from '../components/SeletorTema'
 import SeletorSelo, { BotaoAplicarTodos } from '../components/SeletorSelo'
 import PrecoArte, { ESTILOS_PRECO, estiloPrecoById } from '../components/PrecoArte'
 import EditorCelula from '../components/EditorCelula'
-import { Escalado } from '../components/PaginaTemplate'
+import { Escalado, ehOvo, unidadeOvo } from '../components/PaginaTemplate'
 import FotoGoogle from '../components/FotoGoogle'
 import { PaginaEncarte, paginarEncarte, tamanhoPagina, itensDaPagina, ehFormatoJornal } from '../components/JornalMercado'
 import { temaCampanhaById } from '../lib/temasCampanha'
@@ -84,10 +85,37 @@ async function linksDasFotos(itens) {
   return links
 }
 
+// Telas válidas do jornal: ?tela=divulgar (ou artes / historico) abre direto nessa tela.
+// Com HashRouter o query pode vir antes do # (?tela=...) ou depois (#/...?tela=...).
+const TELAS_JORNAL = ['montar', 'artes', 'historico', 'divulgar']
+function telaPelaUrl() {
+  try {
+    let tela = new URLSearchParams(window.location.search).get('tela')
+    if (!tela && window.location.hash.includes('?')) {
+      tela = new URLSearchParams(window.location.hash.split('?').slice(1).join('?')).get('tela')
+    }
+    return TELAS_JORNAL.includes(tela) ? tela : 'montar'
+  } catch (_) { return 'montar' }
+}
+
 export default function Jornal() {
   const store = useStore()
   const { produtos, usuario, config, jornais, salvarProduto, salvarJornal, excluirJornal, removerDaFila, limparFila, toast } = store
-  const [tela, setTela] = useState('montar') // montar | artes | historico
+  const [tela, setTela] = useState(telaPelaUrl) // montar | artes | historico | divulgar
+  // A rota é a mesma (/jornal) com ou sem ?tela=, então o componente não remonta:
+  // sem isto, clicar em "Banners" no menu já estando no jornal não trocava a tela.
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    const proxima = telaPelaUrl()
+    setTela((atual) => (atual === proxima ? atual : proxima))
+  }, [location.search, location.hash])
+  // Troca de tela por botão interno: mantém a URL sincronizada para o menu
+  // "Banners" (e o Voltar) continuarem funcionando sem remontar a página.
+  const irParaTela = (t) => {
+    setTela(t)
+    navigate(t === 'montar' ? '/jornal' : `/jornal?tela=${t}`, { replace: true })
+  }
   const [passo, setPasso] = useState(0)
   const passosRef = useRef(null)
   const ehAdmin = usuario?.papel === 'admin'
@@ -263,6 +291,12 @@ export default function Jornal() {
   const [errosPreco, setErrosPreco] = useState({})
   const marcarErro = useCallback((id, erro) => setErrosPreco((atual) => ((atual[id] || null) === erro ? atual : { ...atual, [id]: erro })), [])
   const linhaComErro = remessa.find((p) => errosPreco[p.id])
+  // Passo 2: o que falta para continuar — aparece na tela e no botão, não só no aviso.
+  const motivoSemPreco = semPreco.length
+    ? `Faltam preços em ${plural(semPreco.length, 'produto', 'produtos')}: ${semPreco.map((p) => p.nome).filter(Boolean).slice(0, 5).join(', ')}${semPreco.length > 5 ? ` e mais ${semPreco.length - 5}` : ''}.`
+    : null
+  const motivoErroPreco = linhaComErro ? `${linhaComErro.nome}: ${errosPreco[linhaComErro.id]}` : null
+  const motivoPasso2 = motivoSemPreco || motivoErroPreco
   const problemas = [
     ...itensJornal.filter((p) => !p.nome?.trim()).map(() => ({ nivel: 'erro', texto: 'Existe um produto sem nome.' })),
     ...itensJornal.filter((p) => !(precoNoJornal(p) > 0)).map((p) => ({ nivel: 'erro', texto: `${p.nome}: falta o preço.` })),
@@ -286,8 +320,8 @@ export default function Jornal() {
   const podeIr = (i) => i === 0 || remessa.length > 0
   const avancar = () => {
     if (!remessa.length) { focarBusca(); return toast('Bipe ao menos um produto para continuar.', 'erro') }
-    if (passo === 1 && linhaComErro) return toast(`${linhaComErro.nome}: ${errosPreco[linhaComErro.id]}`, 'erro')
-    if (passo === 1 && semPreco.length) return toast(`Falta o preço de ${semPreco[0].nome}.`, 'erro')
+    if (passo === 1 && linhaComErro) return toast(motivoErroPreco, 'erro')
+    if (passo === 1 && semPreco.length) return toast(motivoSemPreco, 'erro')
     irPara(Math.min(PASSOS.length - 1, passo + 1))
   }
   // Remessa esvaziada por outro aparelho: volta para o bipe.
@@ -615,19 +649,47 @@ export default function Jornal() {
     </div>
   ))
 
+  // Sem preço no passo 2 o Continuar fica travado — e o motivo está escrito na tela.
+  const continuarBloqueado = passo === 1 && Boolean(motivoPasso2)
   const rodape = (
     <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-2xl border border-ink-soft/15 bg-white p-2.5 shadow-[0_-6px_24px_rgba(8,43,79,.12)] md:bottom-4">
       {passo > 0 && <Botao variante="contorno" className="min-h-12 px-3 sm:px-4" onClick={() => irPara(passo - 1)} aria-label="Voltar um passo"><Icon name="ArrowLeft" size={18} /> <span className="hidden sm:inline">Voltar</span></Botao>}
-      <Botao data-guia="jornal-continuar" className="min-h-12 min-w-0 flex-1 text-base" onClick={avancar} disabled={!remessa.length}>
+      <Botao data-guia="jornal-continuar" className="min-h-12 min-w-0 flex-1 text-base" onClick={avancar} disabled={!remessa.length || continuarBloqueado} title={continuarBloqueado ? motivoPasso2 : undefined}>
         {passo === 0 && remessa.length ? `Continuar com ${plural(remessa.length, 'produto', 'produtos')}` : `Continuar: ${PASSOS[passo + 1]?.titulo || ''}`} <Icon name="ArrowRight" size={18} />
       </Botao>
     </div>
   )
 
   return (
-    <div className="space-y-4">
+    <div className="jornal-pagina space-y-4">
+      {/* Nomes dos produtos na prévia do encarte: até 2 linhas, sem cortar com "...".
+          As células vivem em PaginaTemplate.jsx / JornalMercado.jsx (fora deste arquivo),
+          então o estilo abaixo alcança só o nome dentro de cada célula, nesta página.
+          O max-height é necessário: a célula do jornal tem altura fixa inline (52px),
+          que anularia o clamp e deixaria a 3ª linha visível; em "em" ele acompanha
+          a fonte de cada célula (leading 0.95 na grade, 1.02 no jornal/ancorado).
+          Vale também para a cópia de impressão e o histórico. */}
+      <style>{`
+.jornal-pagina .cm-celula [data-camada="nome"] > div {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  max-height: 1.9em;
+}
+.jornal-pagina .cm-celula > div.absolute.inset-x-0.top-0,
+.jornal-pagina .cm-celula > div.absolute.uppercase {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  max-height: 2.04em;
+}
+      `}</style>
       {tela !== 'montar' ? (
-        <Botao variante="contorno" onClick={() => setTela('montar')}><Icon name="ArrowLeft" size={17} /> Voltar ao jornal</Botao>
+        <Botao variante="contorno" onClick={() => irParaTela('montar')}><Icon name="ArrowLeft" size={17} /> Voltar ao jornal</Botao>
       ) : (
         <>
           <ol ref={passosRef} className="grid scroll-mt-20 grid-cols-4 gap-1.5 md:gap-2" aria-label="Passos para montar o jornal">
@@ -675,9 +737,9 @@ export default function Jornal() {
           )}
           {remessa.length > 0 && rodape}
           <p className="flex flex-wrap justify-center gap-x-5 gap-y-1 pt-2 text-sm">
-            <button type="button" data-guia="jornal-salvos" onClick={() => setTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
+            <button type="button" data-guia="jornal-salvos" onClick={() => irParaTela('historico')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="History" size={16} /> Jornais salvos{jornais.length ? ` (${jornais.length})` : ''}</button>
             <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="ExternalLink" size={16} /> Ver o site do cliente</a>
-            <button type="button" onClick={() => setTela('divulgar')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="QrCode" size={16} /> Banners de divulgação</button>
+            <button type="button" onClick={() => irParaTela('divulgar')} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-navy hover:underline"><Icon name="QrCode" size={16} /> Banners de divulgação</button>
           </p>
         </div>
       )}
@@ -688,6 +750,12 @@ export default function Jornal() {
           <button type="button" onClick={irParaScanner} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-navy/40 bg-white px-4 text-base font-bold text-navy hover:border-navy hover:bg-cream">
             <Icon name="PackagePlus" size={19} /> Pôr mais produtos neste jornal
           </button>
+          {motivoPasso2 && (
+            <div role="alert" className="rounded-xl border-2 border-critical/30 bg-critical/5 p-3 text-sm text-ink">
+              <p className="font-bold text-critical">{motivoPasso2}</p>
+              <p className="mt-0.5">Preencha o preço normal (ou o preço da oferta) de cada produto da lista para continuar.</p>
+            </div>
+          )}
           <Secao>
             {remessa.length > 1 && (
               <label className="mb-3 flex flex-wrap items-center gap-2 border-b border-ink-soft/10 pb-3 text-sm font-bold text-ink">
@@ -834,15 +902,21 @@ export default function Jornal() {
                 <div className="mt-5 grid gap-2">
                   <Botao onClick={imprimir} disabled={exportando} className="min-h-12 w-full text-base"><Icon name={exportando ? 'LoaderCircle' : 'Printer'} size={18} className={exportando ? 'animate-spin' : ''} /> {exportando ? 'Preparando…' : impresso ? 'Imprimir de novo' : 'Imprimir jornal'}</Botao>
                   <a href={caminhoDoMercado('encarte')} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 border-navy/40 bg-white text-sm font-bold text-navy hover:bg-cream"><Icon name="ExternalLink" size={17} /> Ver como o cliente vê</a>
-                  <Botao variante="contorno" className="min-h-12" onClick={() => setTela('historico')}><Icon name="History" size={17} /> Ver jornais salvos ({jornais.length})</Botao>
-                  <Botao variante="contorno" className="min-h-12" onClick={() => setTela('artes')}><Icon name="Images" size={17} /> Artes para redes sociais</Botao>
-                  <Botao variante="contorno" className="min-h-12" onClick={() => setTela('divulgar')}><Icon name="QrCode" size={17} /> Banners de divulgação com QR</Botao>
+                  <Botao variante="contorno" className="min-h-12" onClick={() => irParaTela('historico')}><Icon name="History" size={17} /> Ver jornais salvos ({jornais.length})</Botao>
+                  <Botao variante="contorno" className="min-h-12" onClick={() => irParaTela('artes')}><Icon name="Images" size={17} /> Artes para redes sociais</Botao>
+                  <Botao variante="contorno" className="min-h-12" onClick={() => irParaTela('divulgar')}><Icon name="QrCode" size={17} /> Banners de divulgação com QR</Botao>
                   <Botao variante="escuro" className="min-h-12" onClick={comecarOutro}><Icon name="FilePlus2" size={17} /> Começar outro jornal</Botao>
                   <button type="button" onClick={() => setAcabouDePublicar(false)} className="min-h-10 text-sm font-semibold text-navy hover:underline">Corrigir e publicar de novo</button>
                 </div>
               </Secao>
             ) : (
               <Secao>
+                <label className="mb-3 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 border-offer bg-offer/15 px-3 py-2.5 text-sm font-bold text-ink">
+                  <input type="checkbox" checked={caixaConferido} onChange={(e) => setCaixaConferido(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-navy" />
+                  <span>Conferi os preços: estes preços já estão no caixa do mercado
+                    <span className="block font-normal text-ink-soft">Marque só depois de conferir cada preço da lista. O botão Publicar só libera com esta caixa marcada.</span>
+                  </span>
+                </label>
                 <dl className="grid gap-2 text-base">
                   <Resumo rotulo="Jornal" valor={nomeDestino} onMudar={() => irPara(2)} />
                   <Resumo rotulo="Produtos" valor={plural(itensJornal.length, 'produto', 'produtos')} onMudar={() => irPara(1)} />
@@ -861,7 +935,7 @@ export default function Jornal() {
                           <li key={p.id} className={`flex items-center gap-2 py-2 ${sai ? 'opacity-55' : ''}`}>
                             <ProdutoThumb produto={p} size={36} />
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate text-sm font-semibold text-ink ${sai ? 'line-through' : ''}`}>{p.nome}</span>
+                              <span className={`block line-clamp-2 break-words text-sm font-semibold text-ink ${sai ? 'line-through' : ''}`}>{p.nome}</span>
                               <span className="block text-xs text-ink-soft">{formatBRL(Number(p.precoJornal) || 0)} · {setorById(p.setor).nome}</span>
                             </span>
                             <div role="group" aria-label={`Manter ou retirar ${p.nome}`} className="flex shrink-0 overflow-hidden rounded-lg border-2 border-navy/25 text-sm font-bold">
@@ -902,10 +976,6 @@ export default function Jornal() {
                 <div className="mt-4 rounded-xl border-2 border-offer bg-offer/15 p-3">
                   <p className="flex items-start gap-2 text-sm font-bold text-ink"><Icon name="TriangleAlert" size={19} className="mt-0.5 shrink-0 text-[#86590b]" /> O ClawMarket não muda o preço do caixa. Altere também no sistema do mercado.</p>
                   <button type="button" onClick={() => copiar('precos', listaDePrecos)} disabled={jornalVazio} className="mt-1.5 inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-navy underline underline-offset-2 disabled:opacity-50"><Icon name={copiado === 'precos' ? 'Check' : 'Copy'} size={15} /> {copiado === 'precos' ? 'Lista copiada' : `Copiar a lista de preços (${ofertas.length ? plural(ofertas.length, 'oferta', 'ofertas') : plural(itensJornal.length, 'produto', 'produtos')})`}</button>
-                  <label className="mt-1.5 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg bg-white px-3 py-2 text-sm font-bold text-ink">
-                    <input type="checkbox" checked={caixaConferido} onChange={(e) => setCaixaConferido(e.target.checked)} className="h-6 w-6 shrink-0 accent-navy" />
-                    Conferi: estes preços já estão no caixa
-                  </label>
                 </div>
 
                 {site.protegido && (
@@ -920,6 +990,8 @@ export default function Jornal() {
                   <Botao data-guia="jornal-publicar" onClick={publicar} disabled={publicando || jornalVazio || !caixaConferido} className="min-h-14 w-full text-lg">
                     <Icon name={publicando ? 'LoaderCircle' : 'Send'} size={20} className={publicando ? 'animate-spin' : ''} /> {publicando ? 'Publicando…' : 'Publicar no site do cliente'}
                   </Botao>
+                  {!publicando && jornalVazio && <p role="status" className="text-center text-sm font-semibold text-critical">Este jornal está sem produtos para publicar.</p>}
+                  {!publicando && !jornalVazio && !caixaConferido && <p role="status" className="text-center text-sm font-semibold text-critical">Marque “Conferi os preços” para publicar.</p>}
                   <div className="grid grid-cols-2 gap-2">
                     <Botao variante="contorno" className="min-h-12" onClick={() => irPara(2)}><Icon name="ArrowLeft" size={17} /> Voltar</Botao>
                     <Botao variante="contorno" className="min-h-12" onClick={imprimir} disabled={exportando || jornalVazio}><Icon name={exportando ? 'LoaderCircle' : 'Printer'} size={17} className={exportando ? 'animate-spin' : ''} /> {exportando ? 'Preparando…' : 'Só imprimir'}</Botao>
@@ -1222,7 +1294,7 @@ export default function Jornal() {
             <Campo label="Gramagem"><input className={inputCls} value={produtoEditando.gramagem || ''} onChange={(e) => setProdutoEditando((p) => ({ ...p, gramagem: e.target.value }))} /></Campo>
             <div className="col-span-2"><Campo label="Setor (em qual jornal ele entra)"><SeletorSetor value={produtoEditando.setor} onChange={(setor) => setProdutoEditando((p) => ({ ...p, setor }))} /></Campo></div>
             <Campo label="Selo da oferta"><SeletorSelo value={produtoEditando.seloOferta} onChange={(seloOferta) => setProdutoEditando((p) => ({ ...p, seloOferta }))} /></Campo>
-            <Campo label="Vendido por"><SeletorUnidade value={produtoEditando.unidade} setor={produtoEditando.setor} onChange={(unidade) => setProdutoEditando((p) => ({ ...p, unidade }))} /></Campo>
+            <Campo label="Vendido por"><SeletorUnidade value={produtoEditando.unidade} setor={produtoEditando.setor} nome={produtoEditando.nome} onChange={(unidade) => setProdutoEditando((p) => ({ ...p, unidade }))} /></Campo>
             <Campo label="Preço normal"><input type="number" min="0.01" step="0.01" className={inputCls} value={produtoEditando.precoNormal ?? ''} onChange={(e) => setProdutoEditando((p) => ({ ...p, precoNormal: e.target.value }))} /></Campo>
             <Campo label="Preço de oferta"><input type="number" min="0.01" step="0.01" className={inputCls} value={produtoEditando.precoPromo ?? ''} onChange={(e) => setProdutoEditando((p) => ({ ...p, precoPromo: e.target.value }))} /></Campo>
           </div>
@@ -1347,8 +1419,9 @@ function SeletorEstiloPreco({ value, tema, onChange }) {
   )
 }
 
-function SeletorUnidade({ value, setor, onChange }) {
-  const padrao = setor === 'hortifruti' ? 'KG' : 'UNI'
+function SeletorUnidade({ value, setor, nome, onChange }) {
+  // Ovo de granja nunca é por quilo: o padrão é DZ na cartela de 12, UNI no resto.
+  const padrao = ehOvo(nome) ? unidadeOvo(nome) : (setor === 'hortifruti' ? 'KG' : 'UNI')
   return (
     <select className={inputCls} value={value || padrao} onChange={(e) => onChange(e.target.value)}>
       {['UNI', 'KG', 'PCT', 'CX', 'BDJ', 'DZ'].map((u) => <option key={u} value={u}>{u}</option>)}

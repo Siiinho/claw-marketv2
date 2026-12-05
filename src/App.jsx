@@ -38,8 +38,15 @@ const WhatsappOfertas = lazy(() => import('./pages/WhatsappOfertas'))
 
 function Carregando() {
   return (
-    <div className="flex min-h-48 items-center justify-center gap-2 text-sm font-medium text-bengala">
-      <Icon name="LoaderCircle" size={20} className="animate-spin" /> Carregando…
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 py-10" role="status" aria-label="Carregando">
+      <span className="flex items-center gap-2 text-sm font-bold text-bengala">
+        <Icon name="LoaderCircle" size={20} className="animate-spin" /> Carregando…
+      </span>
+      <div className="w-full max-w-md space-y-3" aria-hidden="true">
+        <div className="h-12 animate-pulse rounded-xl bg-navy/10" />
+        <div className="h-40 animate-pulse rounded-xl bg-navy/10" />
+        <div className="h-24 animate-pulse rounded-xl bg-navy/10" />
+      </div>
     </div>
   )
 }
