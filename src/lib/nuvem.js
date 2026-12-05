@@ -125,7 +125,7 @@ export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEnderec
   if (error) {
     const texto = error.message || ''
     const msg = /registered|exists|duplicate|already/i.test(texto) ? (emailReal ? 'Esse e-mail já tem conta. Entre com ele ou use "Esqueci minha senha".' : 'Já existe um usuário com esse nome. Escolha outro.')
-      : /saving new user|database error/i.test(texto) && convite ? 'Código do mercado não encontrado.'
+      : /saving new user|database error/i.test(texto) && convite ? 'Código do mercado não encontrado. Peça o código ao dono do mercado.'
       : 'Não foi possível criar a conta agora.'
     return { ok: false, erro: msg }
   }
@@ -174,9 +174,12 @@ export async function sairNuvem() {
 }
 
 // Código para entrar na equipe: devolve o nome do mercado (ou null se não existir).
+// Desde 04/12/2026 a função cm_convite_mercado só responde para quem está logado (não dá para
+// testar códigos sem login). No cadastro "Sou da equipe" quem confere o código é o próprio
+// Supabase ao criar a conta (cm_novo_usuario recusa código inválido).
 export async function nomeDoConvite(codigo) {
   const c = String(codigo || '').trim().toLowerCase()
-  if (!c || !nuvemAtiva()) return null
+  if (!c || !nuvemAtiva() || !(await tokenNuvem())) return null
   const { data, error } = await cliente().rpc('cm_convite_mercado', { p_convite: c })
   return error ? null : data || null
 }

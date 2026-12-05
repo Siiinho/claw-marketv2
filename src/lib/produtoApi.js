@@ -3,6 +3,7 @@
 // Simula o efeito de "puxar do PDV": digita/escaneia o código e o produto vem preenchido.
 import imagensAprovadas from '../data/imagensProdutosAprovadas.json'
 
+import { tokenNuvem } from './nuvem'
 import { buscarNaEanImages, eanImagesConfigurada, eanComercial, eanImagesJaTentado, marcarEanImagesTentado } from './eanImages'
 
 const CATALOGOS_PUBLICOS = [
@@ -535,6 +536,12 @@ async function prepararImagemLocal(codigo, dados, local, aprovada = null) {
   return respostaImagemSalva(registro)
 }
 
+// /api/produto só devolve preço e estoque com o token do login do mercado dono dos dados.
+async function cabecalhosApiProduto() {
+  const token = await tokenNuvem().catch(() => null)
+  return { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+}
+
 // Consulta a função Python em produção. Ela mantém a mercadologia configurada como
 // fonte de verdade e usa a busca de imagens apenas para completar a embalagem.
 export async function buscarProdutoAutomatizado(codigo, produtoBase = null) {
@@ -585,8 +592,9 @@ export async function buscarProdutoAutomatizado(codigo, produtoBase = null) {
   }
 
   try {
+    // Preço e estoque só voltam para o login do mercado dono dos dados (token do Supabase).
     const resposta = await fetch(`/api/produto?codigo=${encodeURIComponent(c)}`, {
-      headers: { Accept: 'application/json' },
+      headers: await cabecalhosApiProduto(),
     })
     if (!resposta.ok && resposta.status !== 404) return null
     const dados = await resposta.json()
@@ -660,7 +668,7 @@ export async function prepararImagemGoogleConfirmada(produto, imagemUrl) {
   if (!chave || url.protocol !== 'https:') throw new Error('Informe o nome do produto e uma imagem HTTPS válida.')
 
   const resposta = await fetch(`/api/produto?nome=${encodeURIComponent(produto.nome || chave)}&imagemUrl=${encodeURIComponent(url.toString())}`, {
-    headers: { Accept: 'application/json' },
+    headers: await cabecalhosApiProduto(),
   })
   const dados = await resposta.json().catch(() => ({}))
   if (!resposta.ok || !dados?.imagem?.dataUrl) {

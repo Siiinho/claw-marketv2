@@ -3,6 +3,12 @@
 A mercadologia configurada e o código de barras são a fonte de verdade. A busca de
 imagem nunca altera código, preço ou setor. O Google Custom Search é apenas um
 fallback opcional e exige GOOGLE_CSE_API_KEY e GOOGLE_CSE_CX na Vercel.
+
+Segurança (04/12/2026): o catálogo mercadológico tem preço e estoque do Bengala. Ele só é
+devolvido para quem manda o token do Supabase (Authorization: Bearer) de um login do mercado
+dono dos dados — mesmo padrão de /api/assinatura?acao=criar. Sem esse login a resposta traz só a
+imagem e o nome vindos dos catálogos públicos (Open Food Facts e afins), nunca preço nem estoque.
+As respostas não vão para cache público (Cache-Control: private, no-store).
 """
 
 from __future__ import annotations
@@ -25,6 +31,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 CATALOGO = Path(__file__).resolve().parents[1] / "src" / "data" / "catalogoMercadologiaBengala.json"
 MAX_IMAGEM_BYTES = 2_500_000
 USER_AGENT = "ClawMarket/1.0 (+catalogo de ofertas internas)"
+# Mercado dono do catálogo mercadológico (preço e estoque) em src/data/catalogoMercadologiaBengala.json.
+MERCADO_DONO_CATALOGO = "bengala"
 CATALOGOS_PUBLICOS = (
     ("open-food-facts", "Open Food Facts", "world.openfoodfacts.org"),
     ("open-products-facts", "Open Products Facts", "world.openproductsfacts.org"),
@@ -79,6 +87,42 @@ def obter_json_google(url: str, timeout: int = 10) -> tuple[dict[str, Any] | Non
         return None, f"http-{erro.code}{f': {detalhe}' if detalhe else ''}"
     except (URLError, TimeoutError, json.JSONDecodeError, OSError) as erro:
         return None, f"indisponivel-{type(erro).__name__.lower()}"
+
+
+def _env(*nomes: str) -> str:
+    for nome in nomes:
+        valor = os.environ.get(nome, "").strip()
+        if valor:
+            return valor
+    return ""
+
+
+def mercado_do_token(cabecalho_autorizacao: str | None) -> str | None:
+    """Confere o token do Supabase e devolve o mercado do login (ou None).
+
+    Mesmo padrão de api/assinatura.js: lê o Authorization: Bearer, pergunta ao Supabase Auth quem
+    é o usuário e lê o perfil dele (cm_perfis.mercado_id) com o próprio token, respeitando o RLS.
+    """
+    token = re.sub(r"^Bearer\s+", "", str(cabecalho_autorizacao or "").strip(), flags=re.I)
+    supa = _env("SUPABASE_URL", "VITE_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL").rstrip("/")
+    anon = _env("VITE_SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_ANON_KEY")
+    if not token or not supa or not anon:
+        return None
+    cabecalhos = {"apikey": anon, "Authorization": f"Bearer {token}", "Accept": "application/json", "User-Agent": USER_AGENT}
+    try:
+        with urlopen(Request(f"{supa}/auth/v1/user", headers=cabecalhos), timeout=6) as resposta:
+            usuario = json.loads(resposta.read().decode("utf-8"))
+        usuario_id = str(usuario.get("id") or "")
+        if not re.fullmatch(r"[0-9a-fA-F-]{36}", usuario_id):
+            return None
+        consulta = f"{supa}/rest/v1/cm_perfis?" + urlencode({"id": f"eq.{usuario_id}", "select": "mercado_id"})
+        with urlopen(Request(consulta, headers=cabecalhos), timeout=6) as resposta:
+            perfis = json.loads(resposta.read().decode("utf-8"))
+        if isinstance(perfis, list) and perfis:
+            return str(perfis[0].get("mercado_id") or "") or None
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError, AttributeError):
+        return None
+    return None
 
 
 def validar_url_imagem_publica(url: str) -> bool:
@@ -252,8 +296,10 @@ def baixar_imagem(url: str) -> tuple[str | None, str | None]:
 
 
 @lru_cache(maxsize=256)
-def resolver_produto(codigo: str) -> dict[str, Any]:
-    produto = produto_bengala(codigo)
+def resolver_produto(codigo: str, com_catalogo_mercado: bool = False) -> dict[str, Any]:
+    # Preço, estoque e mercadologia do catálogo só entram para o login do mercado dono dos dados.
+    # Sem ele, nem o nome do catálogo é usado na busca (o Google buscaria pelo nome interno).
+    produto = produto_bengala(codigo) if com_catalogo_mercado else None
     # Quando o mecanismo Google está configurado, prioriza packshots grandes em
     # PNG transparente. Os catálogos exatos continuam como fallback confiável.
     imagem_google, diagnostico_google = buscar_imagem_google(codigo, produto)
@@ -280,8 +326,10 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        # A resposta muda conforme o login (preço e estoque só para o mercado dono): nunca em cache público.
+        self.send_header("Cache-Control", "private, no-store")
+        self.send_header("Vary", "Authorization")
         self.end_headers()
 
     def do_OPTIONS(self) -> None:
@@ -321,7 +369,8 @@ class handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"error": "Informe um código de barras válido."}).encode("utf-8"))
             return
         try:
-            resultado = resolver_produto(codigo)
+            autorizado = mercado_do_token(self.headers.get("Authorization")) == MERCADO_DONO_CATALOGO
+            resultado = resolver_produto(codigo, autorizado)
             self._cabecalhos(200 if resultado["encontrado"] else 404)
             self.wfile.write(json.dumps(resultado, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         except Exception:
