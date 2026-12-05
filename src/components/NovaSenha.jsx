@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/StoreContext'
+import { erroSenhaFraca } from '../lib/nuvem'
 
 // Volta do link "Esqueci minha senha" (?recuperar=1&code=...): o Supabase já entrou com o código
 // do e-mail; aqui a pessoa escolhe a senha nova.
@@ -34,7 +35,7 @@ export default function NovaSenha() {
   }
   const salvar = async (e) => {
     e.preventDefault()
-    if (nova.length < 6) return setErro('A senha precisa de pelo menos 6 caracteres.')
+    if (erroSenhaFraca(nova)) return setErro(erroSenhaFraca(nova))
     if (nova !== repetir) return setErro('As duas senhas não são iguais.')
     setEnviando(true)
     const r = await trocarSenha(nova)
@@ -48,7 +49,7 @@ export default function NovaSenha() {
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-label="Criar senha nova">
       <form onSubmit={salvar} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 text-ink">
         <p className="text-lg font-extrabold text-navy">Crie a sua senha nova</p>
-        <input type="password" autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Senha nova (6 ou mais)" className={CLS} />
+        <input type="password" autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Senha nova (8 ou mais, letras e números)" className={CLS} />
         <input type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} placeholder="Repita a senha" className={CLS} />
         {erro && <p className="text-sm text-critical">{erro}</p>}
         <button type="submit" disabled={enviando} className="min-h-11 w-full rounded-lg bg-bengala font-bold text-white disabled:opacity-60">{enviando ? 'Salvando…' : 'Salvar senha'}</button>

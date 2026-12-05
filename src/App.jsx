@@ -38,8 +38,15 @@ const WhatsappOfertas = lazy(() => import('./pages/WhatsappOfertas'))
 
 function Carregando() {
   return (
-    <div className="flex min-h-48 items-center justify-center gap-2 text-sm font-medium text-bengala">
-      <Icon name="LoaderCircle" size={20} className="animate-spin" /> Carregando…
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 py-10" role="status" aria-label="Carregando">
+      <span className="flex items-center gap-2 text-sm font-bold text-bengala">
+        <Icon name="LoaderCircle" size={20} className="animate-spin" /> Carregando…
+      </span>
+      <div className="w-full max-w-md space-y-3" aria-hidden="true">
+        <div className="h-12 animate-pulse rounded-xl bg-navy/10" />
+        <div className="h-40 animate-pulse rounded-xl bg-navy/10" />
+        <div className="h-24 animate-pulse rounded-xl bg-navy/10" />
+      </div>
     </div>
   )
 }
@@ -64,7 +71,7 @@ function Protegida({ chave, children }) {
   const location = useLocation()
   if (carregandoSessao) return <Carregando />
   if (!usuario) return <Navigate to="/login" replace state={{ from: location }} />
-  // Login master no primeiro acesso: troca a senha antes de liberar o resto.
+  // Login marcado para trocar a senha (ex.: o master): troca antes de liberar o resto.
   if (usuario.trocarSenha) return <TrocarSenhaObrigatoria />
   if (chave && !podeVer(usuario.papel, chave)) return <Navigate to="/" replace />
   return children
@@ -90,7 +97,7 @@ function TrocarSenhaObrigatoria() {
     <div className="flex min-h-screen items-center justify-center bg-cream p-4">
       <form onSubmit={enviar} className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-6 shadow-lg">
         <h1 className="text-xl font-black text-ink">Crie a senha do administrador</h1>
-        <p className="text-sm text-ink-soft">Este é o primeiro acesso do login master. Troque a senha "admin" por uma só sua, com pelo menos 6 caracteres.</p>
+        <p className="text-sm text-ink-soft">Por segurança, crie uma senha nova só sua antes de continuar: pelo menos 8 caracteres, com letras e números.</p>
         <label className="block text-sm font-medium" htmlFor="nova-senha">Senha nova</label>
         <input id="nova-senha" type="password" autoComplete="new-password" className={cls} value={nova} onChange={(e) => setNova(e.target.value)} />
         <label className="block text-sm font-medium" htmlFor="repetir-senha">Repita a senha nova</label>

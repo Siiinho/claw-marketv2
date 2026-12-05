@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Botao, EmptyState, Secao, Rotulo, Escolha, Segmentado } from './ui'
 import PaginaTemplate, { Escalado, FORMATOS, paginarTemplate } from './PaginaTemplate'
 import { FolhaCartazes, FOLHA_A4, paginarCartazes } from './Cartaz'
@@ -33,7 +33,19 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
   const opcoes = idsSaidas ? SAIDAS.filter((s) => idsSaidas.includes(s.id)) : SAIDAS
   const [saida, setSaida] = useState(saidaInicial || opcoes[0].id)
   const [tamanho, setTamanho] = useState('A5')
-  const [excluidos, setExcluidos] = useState(() => new Set())
+  // Começa com nenhuma oferta marcada (antes, todas vinham marcadas) e ofertas
+  // novas entram desmarcadas: a pessoa escolhe o que vai para a arte.
+  const [excluidos, setExcluidos] = useState(() => new Set(itens.map((p) => p.id)))
+  useEffect(() => {
+    setExcluidos((atual) => {
+      const ids = new Set(itens.map((p) => p.id))
+      let mudou = false
+      const proximo = new Set(atual)
+      for (const id of ids) if (!proximo.has(id)) { proximo.add(id); mudou = true }
+      for (const id of proximo) if (!ids.has(id)) { proximo.delete(id); mudou = true }
+      return mudou ? proximo : atual
+    })
+  }, [itens])
   const [ocupado, setOcupado] = useState(null)
   const [progresso, setProgresso] = useState(null)
   const refs = useRef([])
@@ -159,7 +171,7 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
                         </Escalado>
                       </span>
                       <span className="mt-1.5 block truncate px-0.5 text-xs font-semibold text-ink">{m.nome}</span>
-                      <span className="block truncate px-0.5 text-[11px] text-ink-soft">{m.desc}</span>
+                      <span className="block min-h-[2.2em] px-0.5 text-[11px] leading-snug text-ink-soft line-clamp-2">{m.desc}</span>
                     </button>
                   )
                 })}

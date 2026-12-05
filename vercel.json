@@ -8,6 +8,10 @@
       "includeFiles": "src/data/catalogoMercadologiaBengala.json",
       "excludeFiles": "{dist/**,node_modules/**,public/**,src/assets/**,docs/**,**/*.test.py}",
       "maxDuration": 30
+    },
+    "api/catalogo.js": {
+      "includeFiles": "src/data/catalogoMercadologiaBengala.json",
+      "maxDuration": 15
     }
   },
   "headers": [

@@ -27,6 +27,9 @@ h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.05;l
 .btn-l{background:#fff;color:var(--navy);border:2px solid rgba(8,43,79,.25)}
 .tag{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
 .sub{color:var(--soft);font-size:18px}
+/* os textos quebram em quantas linhas precisarem, sem cortar no meio da palavra */
+.rec p,.garantia p,details p,.bonus p,.hero .sub,.titulo .sub,.miuda,summary{overflow-wrap:break-word}
+.garantia p{min-width:0}
 /* topo */
 .topo{position:sticky;top:0;z-index:20;background:rgba(8,43,79,.96);backdrop-filter:blur(8px);color:#fff}
 .topo .w{display:flex;align-items:center;justify-content:space-between;height:64px}
@@ -236,7 +239,7 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
       </div>
       <div class="bonus">
         <span class="tag" style="color:var(--yellow)">Bônus exclusivo do plano anual</span>
-        <p style="font-size:20px;font-weight:700">Kit Implantação VIP por <b>R$ 97</b> <s style="opacity:.6">R$ 297</s></p>
+        <p style="font-size:20px;font-weight:700">Kit Implantação VIP por&nbsp;<b>R$ 97</b> <s style="opacity:.6">R$ 297</s></p>
         <p style="color:rgba(255,255,255,.85)">Nós cadastramos a sua logo, as lojas e montamos o seu primeiro jornal com os seus produtos, mais uma chamada de 30 minutos para tirar dúvidas. Disponível só na hora da assinatura anual.</p>
       </div>
       <div class="garantia">

@@ -1,6 +1,9 @@
 -- ClawMarket: dados compartilhados entre todos os logins e aparelhos da loja.
 -- Rode este arquivo inteiro uma vez no Supabase (SQL Editor > New query > Run).
 -- Pode rodar de novo sem perder dados.
+-- IMPORTANTE (auditoria de 04/12/2026): depois deste arquivo, rode SEMPRE
+-- supabase/migracao-seguranca-multi-mercado.sql. É ela que cria as regras de acesso por
+-- mercado; sem ela nenhum login lê nem grava dados (as tabelas ficam fechadas).
 
 -- Perfis: um por login. O papel decide o que cada um vê no menu; os dados são os mesmos para todos.
 create table if not exists public.cm_perfis (
@@ -44,8 +47,8 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.cm_perfis where id = auth.uid() and papel = 'admin')
 $$;
 
--- Ao criar um login: o usuário "admin" é o master (administrador, senha fixa admin);
--- os demais começam como repositor e o admin muda a função na tela Usuários.
+-- Ao criar um login: o usuário "admin" é o master (administrador) e nasce obrigado a trocar a
+-- senha; os demais começam como repositor e o admin muda a função na tela Usuários.
 create or replace function public.cm_novo_usuario() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -54,7 +57,7 @@ declare
 begin
   insert into public.cm_perfis (id, usuario, nome, papel, master, trocar_senha)
   values (new.id, u, coalesce(new.raw_user_meta_data ->> 'nome', u),
-          case when eh_master then 'admin' else 'repositor' end, eh_master, false)
+          case when eh_master then 'admin' else 'repositor' end, eh_master, eh_master)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -63,8 +66,8 @@ drop trigger if exists cm_ao_criar_usuario on auth.users;
 create trigger cm_ao_criar_usuario after insert on auth.users
   for each row execute function public.cm_novo_usuario();
 
--- O master entra sempre com admin / admin, sem troca obrigatória.
-update public.cm_perfis set trocar_senha = false where master and trocar_senha;
+-- O master não tem senha padrão: enquanto não trocar a senha, o app bloqueia o uso.
+update public.cm_perfis set trocar_senha = true where master and not trocar_senha;
 
 -- O próprio login avisa que já trocou a senha (o resto do perfil só o admin muda).
 create or replace function public.cm_senha_trocada() returns void
@@ -75,19 +78,13 @@ $$;
 alter table public.cm_perfis enable row level security;
 alter table public.cm_itens enable row level security;
 
+-- Regras antigas que deixavam QUALQUER login ler e gravar os dados de TODOS os mercados
+-- (using(true)): removidas. As regras por mercado estão em migracao-seguranca-multi-mercado.sql.
 drop policy if exists "perfis: logados leem" on public.cm_perfis;
-create policy "perfis: logados leem" on public.cm_perfis for select to authenticated using (true);
 drop policy if exists "perfis: admin muda" on public.cm_perfis;
-create policy "perfis: admin muda" on public.cm_perfis for update to authenticated
-  using (public.cm_eh_admin()) with check (public.cm_eh_admin() and (master = false or papel = 'admin'));
-
--- Qualquer login (admin, gerente ou repositor) lê e grava os dados da loja.
 drop policy if exists "itens: logados leem" on public.cm_itens;
-create policy "itens: logados leem" on public.cm_itens for select to authenticated using (true);
 drop policy if exists "itens: logados gravam" on public.cm_itens;
-create policy "itens: logados gravam" on public.cm_itens for insert to authenticated with check (true);
 drop policy if exists "itens: logados atualizam" on public.cm_itens;
-create policy "itens: logados atualizam" on public.cm_itens for update to authenticated using (true) with check (true);
 -- O cliente (sem login) só lê o encarte publicado, pela tag NFC.
 drop policy if exists "itens: cliente le o encarte" on public.cm_itens;
 create policy "itens: cliente le o encarte" on public.cm_itens for select to anon using (colecao = 'encarte' and not excluido);
@@ -131,7 +128,8 @@ create table if not exists public.cm_visitas (
   primary key (dia, pagina)
 );
 alter table public.cm_visitas enable row level security;
-create policy "visitas: logados leem" on public.cm_visitas for select to authenticated using (true);
+-- (a leitura das visitas, só do próprio mercado, está em migracao-seguranca-multi-mercado.sql)
+drop policy if exists "visitas: logados leem" on public.cm_visitas;
 create or replace function public.cm_registrar_visita(p_pagina text, p_novo boolean)
 returns void language plpgsql security definer set search_path = public as $$
 declare

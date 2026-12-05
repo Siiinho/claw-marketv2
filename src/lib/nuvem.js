@@ -61,8 +61,17 @@ export function emailDoUsuario(usuario) {
   for (const ch of normalizarUsuario(usuario)) h = (h * 31 + ch.codePointAt(0)) >>> 0
   return `${local}.${h.toString(36)}@${DOMINIO}`
 }
-// O Supabase exige 6 caracteres; o prefixo deixa senhas curtas (como a inicial do admin) valerem.
+// O prefixo continua igual para as senhas já criadas valerem (a senha real é "cm-" + a digitada).
 const senhaNuvem = (senha) => `cm-${senha}`
+
+// Senha forte: pelo menos 8 caracteres, com letra e número (criação e troca). Devolve o erro ou ''.
+export function erroSenhaFraca(senha) {
+  const s = String(senha || '')
+  if (s.length < 8) return 'A senha precisa de pelo menos 8 caracteres.'
+  if (!/[a-zA-Z]/.test(s) || !/[0-9]/.test(s)) return 'A senha precisa ter letras e números.'
+  if (/^admin[0-9]*$/i.test(s)) return 'Escolha uma senha diferente de "admin".'
+  return ''
+}
 
 const perfilParaUsuario = (p) => p && ({
   id: p.id,
@@ -81,8 +90,14 @@ async function lerPerfil(id) {
     if (data) {
       const perfil = perfilParaUsuario(data)
       mercadoLogin = perfil.mercadoId
+      // A linha do mercado (com o código de convite) só o dono/admin lê; a equipe pega só o nome.
       const { data: m } = await cliente().from('cm_mercados').select('id,nome,convite').eq('id', perfil.mercadoId).maybeSingle()
-      return { ...perfil, mercadoNome: m?.nome || null, convite: m?.convite || null }
+      let mercadoNome = m?.nome || null
+      if (!mercadoNome) {
+        const { data: nome } = await cliente().rpc('cm_nome_meu_mercado')
+        mercadoNome = nome || null
+      }
+      return { ...perfil, mercadoNome, convite: m?.convite || null }
     }
     await new Promise((r) => setTimeout(r, 300)) // o perfil é criado por gatilho logo após o cadastro
   }
@@ -99,19 +114,17 @@ export async function sessaoNuvem() {
 export async function entrarNuvem(usuario, senha) {
   const id = normalizarUsuario(usuario)
   const email = id.includes('@') ? id : emailDoUsuario(usuario)
-  let { data, error } = await cliente().auth.signInWithPassword({ email, password: senhaNuvem(senha) })
-  // Primeiro acesso do login master: cria a conta "admin" (o banco a marca como administrador
-  // e pede a troca da senha).
-  if (error && normalizarUsuario(usuario) === 'admin' && senha === 'admin') {
-    const r = await cliente().auth.signUp({ email, password: senhaNuvem(senha), options: { data: { usuario: 'admin', nome: 'admin' } } })
-    if (!r.error && r.data?.session) ({ data, error } = { data: r.data, error: null })
-  }
+  // Sem atalho de primeiro acesso: o app nunca cria conta com senha padrão (admin/admin).
+  // O primeiro administrador é criado no cadastro, com a senha escolhida na hora.
+  const { data, error } = await cliente().auth.signInWithPassword({ email, password: senhaNuvem(senha) })
   if (error || !data?.user) return null
   return lerPerfil(data.user.id)
 }
 
 // Conta nova: com `mercadoNome` cria um mercado (a pessoa é a dona); com `convite` entra na equipe.
 export async function criarContaNuvem({ nome, senha, mercadoNome, mercadoEndereco, convite, contato }) {
+  const fraca = erroSenhaFraca(senha)
+  if (fraca) return { ok: false, erro: fraca }
   // conta nova entra pelo e-mail de verdade (dá para recuperar a senha); sem e-mail, o jeito antigo
   const emailReal = contato?.email ? normalizarUsuario(contato.email) : ''
   const usuario = emailReal || normalizarUsuario(nome)
@@ -185,6 +198,7 @@ export async function nomeDoConvite(codigo) {
 }
 
 export async function trocarSenhaNuvem(nova) {
+  if (erroSenhaFraca(nova)) return false
   const { error } = await cliente().auth.updateUser({ password: senhaNuvem(nova) })
   if (error) return false
   await cliente().rpc('cm_senha_trocada')
@@ -192,7 +206,8 @@ export async function trocarSenhaNuvem(nova) {
 }
 
 export async function listarPerfisNuvem() {
-  const { data } = await cliente().from('cm_perfis').select('*').order('criado_em')
+  // Só os logins do próprio mercado (a nuvem também barra os outros pelas regras por mercado).
+  const { data } = await cliente().from('cm_perfis').select('*').eq('mercado_id', mercadoLogin).order('criado_em')
   return (data || []).map(perfilParaUsuario)
 }
 
@@ -203,10 +218,11 @@ export async function alterarPapelNuvem(id, papel) {
 
 // ---------- dados da loja ----------
 // Cada item vira uma linha (colecao, id, dados). Apagar marca `excluido`.
+// Baixa só as linhas do mercado do login: nunca a tabela inteira.
 export async function baixarTudoNuvem() {
   const linhas = []
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await cliente().from(TABELA).select('colecao,id,dados,excluido').range(de, de + 999)
+    const { data, error } = await cliente().from(TABELA).select('colecao,id,dados,excluido').eq('mercado_id', mercadoLogin).order('colecao').order('id').range(de, de + 999)
     if (error) throw error
     linhas.push(...(data || []).map((l) => ({ ...l, id: semPrefixo(l.id) })))
     if (!data || data.length < 1000) break
@@ -349,7 +365,7 @@ export async function registrarVisita(pagina) {
 export async function lerVisitasNuvem(dias = 30) {
   if (!nuvemAtiva()) return null
   const desde = new Date(Date.now() - dias * 86400000).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
-  const { data, error } = await cliente().from('cm_visitas').select('dia,pagina,visitantes,aberturas').gte('dia', desde).order('dia')
+  const { data, error } = await cliente().from('cm_visitas').select('dia,pagina,visitantes,aberturas').eq('mercado_id', mercadoLogin).gte('dia', desde).order('dia')
   if (error) throw new Error('Não deu para ler as visitas agora.')
   return data || []
 }

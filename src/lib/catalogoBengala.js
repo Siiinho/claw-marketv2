@@ -2,11 +2,17 @@
 //  1. Mercadologia do Bengala (preço, estoque e setor reais da loja). Os produtos que também
 //     estão na base de 28 mil ganharam a descrição completa e a foto dela (`foto: 1`); o preço
 //     continua sempre o da loja. Gerado por scripts/mesclar-mercadologia.py.
+//     NÃO vai no JavaScript do site: o app baixa de /api/catalogo depois do login (o servidor
+//     confere o login e o mercado; ver server/catalogo.js).
 //  2. Base de produtos (descrição, seção e foto, SEM preço), carregada só quando o código não
 //     está no catálogo da loja. Fica em public/catalogo/base-produtos.json.
 // A foto vem da pasta de imagens do PC da loja (/api/imagens-produtos/<ean>.jpg) ou de
 // VITE_IMAGENS_BASE_URL (ex.: um bucket público), quando a foto existir lá.
+import { tokenNuvem, nuvemAtiva, mercadoDoLogin } from './nuvem'
+
 let catalogoPromise
+let catalogoDoMercado = null
+let indicePromise
 let basePromise
 const fotoConferida = new Map()
 
@@ -16,12 +22,25 @@ const ENV = (typeof import.meta !== 'undefined' && import.meta.env) || {}
 // Cópia das fotos na nuvem: a pasta pública "produtos" do Supabase (ou VITE_IMAGENS_BASE_URL).
 const IMAGENS_BASE = (ENV.VITE_IMAGENS_BASE_URL || (ENV.VITE_SUPABASE_URL ? `${ENV.VITE_SUPABASE_URL}/storage/v1/object/public/produtos` : '/api/imagens-produtos')).replace(/\/+$/, '')
 
+// Sem login (ou login de outro mercado) o servidor recusa e o catálogo da loja fica vazio:
+// o bipe continua achando o produto na base de produtos (sem preço).
+async function baixarCatalogo() {
+  if (typeof fetch !== 'function') return new Map()
+  const token = nuvemAtiva() ? await tokenNuvem() : null
+  if (nuvemAtiva() && !token) { catalogoPromise = null; indicePromise = null; return new Map() }
+  const r = await fetch('/api/catalogo', { headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, cache: 'no-store' })
+  if (r.status === 403) return new Map() // login de outro mercado: o catálogo do Bengala não é dele
+  if (!r.ok) { catalogoPromise = null; indicePromise = null; return new Map() }
+  const dados = await r.json()
+  return new Map((dados.produtos || []).map((produto) => [produto.codigoBarras, produto]))
+}
+
 async function carregarCatalogo() {
+  // trocou de login (outro mercado): baixa de novo, não reaproveita o da sessão anterior
+  const mercado = nuvemAtiva() ? mercadoDoLogin() : 'local'
+  if (catalogoDoMercado !== mercado) { catalogoPromise = null; indicePromise = null; catalogoDoMercado = mercado }
   if (!catalogoPromise) {
-    catalogoPromise = import('../data/catalogoMercadologiaBengala.json').then((modulo) => {
-      const dados = modulo.default || modulo
-      return new Map((dados.produtos || []).map((produto) => [produto.codigoBarras, produto]))
-    })
+    catalogoPromise = baixarCatalogo().catch(() => { catalogoPromise = null; return new Map() })
   }
   return catalogoPromise
 }
@@ -162,7 +181,6 @@ export const normalizarBusca = (texto) => String(texto || '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-let indicePromise
 async function carregarIndiceNomes() {
   if (!indicePromise) {
     indicePromise = Promise.all([carregarCatalogo(), carregarBase()]).then(([catalogo, base]) => {

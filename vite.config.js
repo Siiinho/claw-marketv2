@@ -8,6 +8,7 @@ import { responderEanImages } from './server/eanImages.js'
 import { middlewareEncarte } from './server/encarteServidor.js'
 import { middlewareImagensProdutos } from './server/imagensProdutos.js'
 import { middlewareFotoProduto } from './server/fotoProduto.js'
+import { middlewareCatalogo } from './server/catalogo.js'
 
 // Middleware de dev: expõe /api/jornal-oficial rodando no servidor (sem CORS).
 // Em produção, a mesma lógica vive em api/jornal-oficial.js (função serverless).
@@ -52,11 +53,14 @@ function encarteApi() {
   return {
     name: 'encarte-api',
     configureServer(server) {
+      // catálogo da loja: só para quem está logado (fora do JavaScript do site)
+      server.middlewares.use('/api/catalogo', middlewareCatalogo)
       server.middlewares.use('/api/foto-produto', middlewareFotoProduto)
       server.middlewares.use('/api/encarte', middlewareEncarte)
       server.middlewares.use('/api/imagens-produtos', middlewareImagensProdutos)
     },
     configurePreviewServer(server) {
+      server.middlewares.use('/api/catalogo', middlewareCatalogo)
       server.middlewares.use('/api/foto-produto', middlewareFotoProduto)
       server.middlewares.use('/api/encarte', middlewareEncarte)
       server.middlewares.use('/api/imagens-produtos', middlewareImagensProdutos)
