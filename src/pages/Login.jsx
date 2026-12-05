@@ -191,7 +191,7 @@ export default function Login() {
               ) : (
                 <div>
                   <label htmlFor="criar-convite" className="mb-1 block text-sm font-medium">Código do mercado</label>
-                  <input id="criar-convite" value={convite} onChange={(e) => setConvite(e.target.value)} placeholder="6 letras e números" autoCapitalize="none" className={`${CLS} tracking-widest`} />
+                  <input id="criar-convite" value={convite} onChange={(e) => setConvite(e.target.value)} placeholder="Letras e números" autoCapitalize="none" className={`${CLS} tracking-widest`} />
                 </div>
               )}
               <div>

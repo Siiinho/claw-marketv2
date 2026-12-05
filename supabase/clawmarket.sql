@@ -158,3 +158,7 @@ grant execute on function public.cm_registrar_visita(text, boolean) to anon, aut
 -- cm_endereco_livre(endereco) para o login conferir, nomes reservados (telas do app).
 
 -- 28/11/2026: migração multi_mercado_reservados_manual: 'manual' e 'conheca' reservados.
+
+-- 04/12/2026: migração 2026-12-04-seguranca-convite.sql (rodar no SQL Editor): cm_convite_mercado só
+-- para logados (sem anon) e com limite de tentativas erradas; códigos novos com 12 letras e números
+-- (cm_gerar_convite). Os códigos antigos de 6 caracteres continuam valendo até serem trocados.

@@ -10,7 +10,7 @@ import {
 import { uid, statusValidade, paraNumero } from '../lib/utils'
 import { restaurarImagensSalvas } from '../lib/produtoApi'
 import { lerItemNuvem,
-  nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, nomeDoConvite, erroSenhaFraca,
+  nuvemAtiva, sessaoNuvem, entrarNuvem, criarContaNuvem, sairNuvem, trocarSenhaNuvem, erroSenhaFraca,
   listarPerfisNuvem, alterarPapelNuvem, baixarTudoNuvem, gravarNuvem, assinarNuvem, enviarFotoNuvem, subirFotoDoJornal,
 } from '../lib/nuvem'
 import { fotoDoCatalogo, ehFotoDaPastaLocal } from '../lib/catalogoBengala'
@@ -276,7 +276,8 @@ export function StoreProvider({ children }) {
       const nomeT = (nome || '').trim()
       if (!nomeT || !senha) return { ok: false, erro: 'Informe nome e senha.' }
       if (mercadoNome !== undefined && String(mercadoNome).trim().length < 3) return { ok: false, erro: 'Escreva o nome do mercado.' }
-      if (convite !== undefined && nuvem && !(await nomeDoConvite(convite))) return { ok: false, erro: 'Código do mercado não encontrado. Peça o código ao dono do mercado.' }
+      // O código é conferido pelo Supabase ao criar a conta (sem login não dá para consultar códigos).
+      if (convite !== undefined && nuvem && !/^[a-z0-9]{6,32}$/i.test(String(convite).trim())) return { ok: false, erro: 'Código do mercado não encontrado. Peça o código ao dono do mercado.' }
       if (nomeT.toLowerCase() === 'admin' || nomeT.toLowerCase().startsWith('admin ')) return { ok: false, erro: 'Esse nome é reservado. Escolha outro.' }
       if (erroSenhaFraca(senha)) return { ok: false, erro: erroSenhaFraca(senha) }
       if (nuvem) {
