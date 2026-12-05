@@ -1,6 +1,7 @@
 // Tela de abertura do site do cliente: um jornalzinho folheando enquanto as ofertas chegam.
 // A marca vem do último jornal aberto neste celular (fica guardada), então já abre com a logo certa.
 import logoBengala from '../assets/logo-bengala-transparente.png'
+import logoDemo from '../assets/sua-logo-aqui.svg'
 import { mercadoAtual, MERCADO_PADRAO } from '../lib/nuvem'
 
 const CHAVE_BASE = 'clawmarket:marca-site'
@@ -31,8 +32,9 @@ function Pagina({ lado }) {
   )
 }
 
-export default function TelaAbertura({ texto = 'Abrindo o jornal de ofertas' }) {
-  const m = marcaGuardada()
+export default function TelaAbertura({ texto = 'Abrindo o jornal de ofertas', demo = false }) {
+  // jornal de demonstração (#/encarte): sempre a marca genérica, nunca a de um mercado cliente
+  const m = demo ? { nome: 'SUA LOGO AQUI', logo: logoDemo } : marcaGuardada()
   // sem nada guardado: Bengala mostra a logo dele; outro mercado abre só com o jornalzinho
   const logo = m ? m.logo : mercadoAtual() === MERCADO_PADRAO ? logoBengala : null
   return (

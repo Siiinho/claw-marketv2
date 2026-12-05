@@ -44,7 +44,7 @@ export const NAV = [
   { key: 'banners', label: 'Banners', path: '/jornal?tela=divulgar', icone: 'QrCode' },
   // 'site': o path é só um substituto — o Layout troca pelo endereço do mercado na hora
   // (caminhoDoMercado('encarte')) e abre em nova aba, pois é um link externo.
-  { key: 'site', label: 'Ver site do cliente', path: '#/encarte', icone: 'Globe', externo: true },
+  { key: 'site', label: 'Ver site do cliente', path: '#/bengala', icone: 'Globe', externo: true },
   { key: 'relatorios', label: 'Relatórios', path: '/relatorios', icone: 'BarChart3' },
   { key: 'esg', label: 'Sustentabilidade', path: '/sustentabilidade', icone: 'Leaf' },
   { key: 'scanner', label: 'Conferir validade', path: '/scanner', icone: 'ScanBarcode' },

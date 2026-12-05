@@ -12,6 +12,7 @@ import { MarcaContexto, useMarca, LogoOuNome } from '../lib/marca'
 import logoPadrao from '../assets/logo.png'
 import { useListaCompras } from './EncarteDigital'
 import FogoAba from '../components/FogoAba'
+import { jornalDemo } from '../data/jornalDemo'
 
 // Protótipo: o encarte publicado para folhear como um jornal de verdade. As páginas são as mesmas do
 // encarte (big idea, fundo da campanha e rodapé oficial), em qualquer layout. O cliente toca no produto,
@@ -244,16 +245,19 @@ function Nota({ compras, loja, aberta, setAberta, ultimo, largura, barraRef, pul
   )
 }
 
-export default function FolhearEncarte() {
-  const [encarte, setEncarte] = useState(null)
+// `demo`: o jornal de demonstração de #/encarte (src/data/jornalDemo.js). Não lê a nuvem, não conta
+// visita de nenhum mercado e não guarda marca no aparelho: sempre abre igual, com ou sem internet.
+export default function FolhearEncarte({ demo = false }) {
+  const [encarte, setEncarte] = useState(() => (demo ? jornalDemo() : null))
   const [atualizado, setAtualizado] = useState(false)
   // terminou de procurar e o mercado ainda não publicou nenhum jornal (sem isso a abertura ficava para sempre)
   const [semJornal, setSemJornal] = useState(false)
-  useEffect(() => { if (encarte) guardarMarcaAbertura(encarte.marca || null) }, [encarte])
-  useEffect(() => { if (encarte) document.title = `Ofertas · ${encarte.marca?.nome || 'Bengala Supermercado'}` }, [encarte])
-  useEffect(() => { registrarVisita('jornal') }, [])
+  useEffect(() => { if (encarte && !demo) guardarMarcaAbertura(encarte.marca || null) }, [encarte, demo])
+  useEffect(() => { if (encarte) document.title = demo ? 'Jornal de ofertas · Demonstração ClawMarket' : `Ofertas · ${encarte.marca?.nome || 'Bengala Supermercado'}` }, [encarte, demo])
+  useEffect(() => { if (!demo) registrarVisita('jornal') }, [demo])
   const compras = useListaCompras()
   useEffect(() => {
+    if (demo) return undefined
     let ativo = true
     let versao = null
     const carregar = async () => {
@@ -269,7 +273,7 @@ export default function FolhearEncarte() {
     carregar()
     const parar = assinarEncarte(carregar)
     return () => { ativo = false; parar() }
-  }, [])
+  }, [demo])
 
   // O layout é o que a loja escolheu no gerador. O cliente só escolhe o setor, e cada setor sai com a
   // campanha e o período dele, como no site do cliente.
@@ -550,6 +554,12 @@ export default function FolhearEncarte() {
         `}</style>
         {/* a campanha ao fundo, escurecida, para o jornal saltar */}
         <div className="pointer-events-none absolute inset-0 bg-black/55" />
+        {/* jornal de demonstração: avisa que é exemplo e leva para a página do ClawMarket */}
+        {demo && (
+          <a href={`${import.meta.env.BASE_URL}vendas/`} className="absolute left-1/2 z-20 flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ffd23f] px-3 py-1 text-[12px] font-bold text-[#111] shadow-lg" style={{ top: 'calc(env(safe-area-inset-top) + 6px)' }}>
+            <Icon name="Sparkles" size={14} className="shrink-0" /> <span className="truncate">Demonstração · preços de exemplo · <u>Quero no meu mercado</u></span>
+          </a>
+        )}
 
         {!encarte && semJornal ? (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 px-8 text-center" role="status">
