@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia grátis: como montar o encarte da semana em 10 minutos · ClawMarket</title>
+<meta name="description" content="Guia passo a passo para montar o jornal de ofertas do seu mercado sem designer, pelo celular ou pelo PC. Grátis, com o jornal de exemplo.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Guia grátis: o encarte da semana em 10 minutos">
+<meta property="og:description" content="O passo a passo para montar o jornal de ofertas do seu mercado, sem designer.">
+<meta property="og:image" content="img/capa-guia.webp">
+<link rel="icon" href="../vendas/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#082b4f;--red:#d81e29;--yellow:#ffc928;--cream:#f3f5f8;--ink:#0f1b2d;--soft:#4a5a70;--green:#15803d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Figtree,system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.5;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.05;letter-spacing:-.01em}
+.topo{background:var(--navy);color:#fff}
+.topo .w{display:flex;align-items:center;height:60px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none}
+.marca img{width:32px;height:32px;border-radius:8px}
+.marca b{color:var(--yellow)}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}
+.hero{background:radial-gradient(120% 90% at 80% 0%,#17406f,var(--navy) 60%);color:#fff;padding:36px 0 120px}
+.hero .w{display:grid;gap:28px;align-items:center}
+.tag{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--yellow)}
+.hero h1{font-size:clamp(32px,5.6vw,54px);margin-top:10px}
+.hero h1 em{font-style:normal;color:var(--yellow)}
+.hero p{color:rgba(255,255,255,.86);font-size:18px;margin-top:14px;max-width:540px}
+.hero ul{list-style:none;margin-top:18px;display:grid;gap:8px}
+.hero li{display:flex;gap:10px;font-weight:600}
+.hero li:before{content:"✓";color:var(--yellow);font-weight:800}
+.capa{width:min(320px,78vw);margin:0 auto;border-radius:18px;box-shadow:0 30px 70px rgba(0,0,0,.45);transform:rotate(2deg)}
+@media(min-width:900px){.hero .w{grid-template-columns:1.1fr .9fr}.capa{width:260px}}
+.cartao{position:relative;max-width:560px;margin:-90px auto 0;background:#fff;border-radius:22px;padding:28px 22px;box-shadow:0 20px 50px rgba(8,43,79,.18)}
+@media(min-width:600px){.cartao{padding:34px}}
+.cartao h2{font-size:26px}
+.cartao .sub{color:var(--soft);margin-top:6px}
+form{display:grid;gap:16px;margin-top:22px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+label small{font-weight:400;color:var(--soft)}
+input[type=text],input[type=email],input[type=tel]{width:100%;min-height:52px;padding:0 14px;border:2px solid rgba(8,43,79,.2);border-radius:12px;font:600 17px Figtree,sans-serif;color:var(--ink);background:#fff}
+input:focus{outline:3px solid rgba(255,201,40,.7);border-color:var(--navy)}
+input[aria-invalid=true]{border-color:var(--red)}
+.erro{color:var(--red);font-size:14px;font-weight:700;min-height:0}
+.erro:empty{display:none}
+.aceite{display:flex;gap:12px;align-items:flex-start;font-weight:600;font-size:14px;color:var(--ink);background:var(--cream);border-radius:12px;padding:14px}
+.aceite input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--navy)}
+.aceite a{color:var(--red)}
+.escondido{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 24px;border:0;border-radius:14px;font:800 18px Figtree,sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,opacity .15s ease;width:100%}
+.btn:active{transform:scale(.98)}
+.btn-r{background:var(--red);color:#fff;box-shadow:0 10px 26px rgba(216,30,41,.35)}
+.btn-n{background:var(--navy);color:#fff}
+.btn-l{background:#fff;color:var(--navy);border:2px solid rgba(8,43,79,.25)}
+.btn[disabled]{opacity:.65;cursor:wait}
+.miuda{font-size:13px;color:var(--soft);text-align:center}
+.aviso{background:#fdecec;color:#8a1219;border-radius:12px;padding:12px 14px;font-weight:700;font-size:15px}
+.aviso:empty{display:none}
+.pronto{display:none}
+.pronto.on{display:grid;gap:14px;margin-top:8px}
+.pronto .ok{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.pronto h2{font-size:28px}
+.pronto p{color:var(--soft)}
+.pronto .oferta{background:var(--navy);color:#fff;border-radius:16px;padding:18px}
+.pronto .oferta p{color:rgba(255,255,255,.85);margin:6px 0 14px}
+.passos{max-width:1080px;margin:48px auto 0;padding:0 20px;display:grid;gap:12px}
+.passos h2{font-size:clamp(24px,3.6vw,34px);text-align:center;margin-bottom:8px}
+.passos ol{list-style:none;display:grid;gap:12px;counter-reset:p}
+.passos li{position:relative;background:#fff;border-radius:16px;padding:18px 18px 18px 66px;font-weight:600}
+.passos li b{display:block;font-size:18px}
+.passos li span{color:var(--soft);font-weight:400}
+.passos li:before{counter-increment:p;content:counter(p);position:absolute;left:18px;top:18px;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--yellow);display:flex;align-items:center;justify-content:center;font-weight:800}
+@media(min-width:800px){.passos ol{grid-template-columns:repeat(4,1fr)}}
+footer{margin-top:56px;padding:26px 0 34px;color:var(--soft);font-size:14px;text-align:center}
+footer a{color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="topo"><div class="w"><a class="marca" href="../vendas/"><img src="../vendas/img/pwa-192.png" alt="" width="32" height="32"><span>Claw<b>Market</b></span></a></div></header>
+
+<main>
+  <section class="hero">
+    <div class="w">
+      <div>
+        <span class="tag">Guia grátis</span>
+        <h1>Como montar o encarte da semana em <em>10 minutos</em></h1>
+        <p>O passo a passo para montar o jornal de ofertas do seu mercado sem designer, pelo celular ou pelo PC, e colocar ele no celular do cliente.</p>
+        <ul>
+          <li>Os 4 passos: bipar, preço e selo, campanha, publicar</li>
+          <li>Checklist da semana para imprimir</li>
+          <li>Jornal de exemplo para ver como fica</li>
+        </ul>
+      </div>
+      <img class="capa" src="img/capa-guia.webp" alt="Celular com o jornal de ofertas Ofertão da Semana e o selo Sua logo aqui" width="720" height="900">
+    </div>
+  </section>
+
+  <div class="w">
+    <div class="cartao" id="cartao">
+      <div id="etapa-form">
+        <h2>Receba o guia agora</h2>
+        <p class="sub">Preencha e o guia aparece na hora. Também mandamos uma cópia no seu e-mail.</p>
+        <form id="form" novalidate>
+          <label>Seu nome
+            <input type="text" name="nome" autocomplete="given-name" maxlength="80" required>
+            <span class="erro" data-erro="nome"></span>
+          </label>
+          <label>Seu e-mail
+            <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required>
+            <span class="erro" data-erro="email"></span>
+          </label>
+          <label>Nome do mercado
+            <input type="text" name="mercado" autocomplete="organization" maxlength="100" required>
+            <span class="erro" data-erro="mercado"></span>
+          </label>
+          <label>WhatsApp com DDD <small>(opcional)</small>
+            <input type="tel" name="whatsapp" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="(00) 00000-0000">
+            <span class="erro" data-erro="whatsapp"></span>
+          </label>
+          <label class="escondido" aria-hidden="true">Site <input type="text" name="site" tabindex="-1" autocomplete="off"></label>
+          <div>
+            <label class="aceite"><input type="checkbox" name="aceite" required>
+              <span>Aceito receber o guia e e-mails do ClawMarket sobre o sistema e o teste grátis. Posso cancelar quando quiser pelo link no fim de cada e-mail. Veja a <a href="../#/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
+            </label>
+            <span class="erro" data-erro="aceite"></span>
+          </div>
+          <div class="aviso" id="aviso" role="alert"></div>
+          <button class="btn btn-r" type="submit" id="enviar">Quero o guia grátis</button>
+          <p class="miuda">Sem spam. Seus dados ficam só com o ClawMarket.</p>
+        </form>
+      </div>
+
+      <div class="pronto" id="etapa-pronto" tabindex="-1">
+        <div class="ok" aria-hidden="true">✓</div>
+        <h2 id="titulo-pronto">Pronto! O guia é seu.</h2>
+        <p>Baixe agora. Também mandamos o link para o seu e-mail.</p>
+        <a class="btn btn-r" href="guia-encarte-10-minutos.pdf" download>Baixar o guia (PDF)</a>
+        <a class="btn btn-l" id="ver-jornal" href="../#/encarte" target="_blank" rel="noopener">Ver o jornal de exemplo</a>
+        <div class="oferta">
+          <b style="font-size:19px">Quer ver com os seus produtos?</b>
+          <p>Teste grátis por 7 dias, com tudo liberado e sem cartão.</p>
+          <a class="btn btn-r" id="testar" href="../#/login?novo=1">Começar teste grátis</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="passos" aria-labelledby="t-passos">
+    <h2 id="t-passos">O que tem no guia</h2>
+    <ol>
+      <li><b>Bipar</b><span>Os produtos da semana e os que estão perto de vencer.</span></li>
+      <li><b>Preço e selo</b><span>O que estiver escrito ali sai no jornal.</span></li>
+      <li><b>Campanha</b><span>Ofertão da Semana, Fecha Mês, FDS com Economia.</span></li>
+      <li><b>Publicar</b><span>O cliente vê na hora, no celular, com a sua logo.</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="w">© 2026 ClawMarket · <a href="../#/privacidade">Privacidade</a> · <a href="../#/termos">Termos</a> · <a href="../vendas/">Conheça o ClawMarket</a></div>
+</footer>
+
+<script>
+(function () {
+  // mesmo esquema da /vendas/: na Vercel o app é o próprio site
+  var APP = location.hostname.indexOf('vercel.app') >= 0 || location.hostname === 'localhost' ? location.origin : 'https://claw-marketv2.vercel.app'
+  document.querySelectorAll('a[href^="../#/"]').forEach(function (a) { a.href = APP + '/' + a.getAttribute('href').slice(3) })
+  var origem = (new URLSearchParams(location.search).get('origem') || '').slice(0, 40)
+
+  var form = document.getElementById('form')
+  var botao = document.getElementById('enviar')
+  var aviso = document.getElementById('aviso')
+
+  function marcar(campos) {
+    form.querySelectorAll('[data-erro]').forEach(function (el) { el.textContent = '' })
+    form.querySelectorAll('input').forEach(function (i) { i.removeAttribute('aria-invalid') })
+    var primeiro = null
+    Object.keys(campos || {}).forEach(function (k) {
+      var el = form.querySelector('[data-erro="' + k + '"]')
+      if (el) el.textContent = campos[k]
+      var input = form.elements[k]
+      if (input) { input.setAttribute('aria-invalid', 'true'); primeiro = primeiro || input }
+    })
+    if (primeiro) primeiro.focus()
+  }
+
+  // só ajuda a pessoa a preencher; quem decide é o servidor (/api/leads)
+  function conferir(d) {
+    var e = {}
+    if (!d.nome) e.nome = 'Coloque o seu nome.'
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(d.email)) e.email = 'Confira o e-mail.'
+    if (!d.mercado) e.mercado = 'Coloque o nome do mercado.'
+    var w = d.whatsapp.replace(/\D/g, '')
+    if (w && (w.length < 10 || w.length > 13)) e.whatsapp = 'Confira o WhatsApp com DDD.'
+    if (!d.aceite) e.aceite = 'Marque o aceite para receber o guia.'
+    return e
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault()
+    aviso.textContent = ''
+    var d = {
+      nome: form.elements.nome.value.trim(),
+      email: form.elements.email.value.trim(),
+      mercado: form.elements.mercado.value.trim(),
+      whatsapp: form.elements.whatsapp.value.trim(),
+      aceite: form.elements.aceite.checked,
+      origem: origem,
+      site: form.elements.site.value,
+    }
+    var erros = conferir(d)
+    marcar(erros)
+    if (Object.keys(erros).length) return
+    botao.disabled = true
+    botao.textContent = 'Enviando…'
+    fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().catch(function () { return {} }).then(function (j) { return { ok: r.ok, j: j } }) })
+      .then(function (x) {
+        if (!x.ok) { marcar(x.j.campos); aviso.textContent = x.j.erro || 'Não deu para enviar. Tente de novo.'; return }
+        document.getElementById('etapa-form').style.display = 'none'
+        var pronto = document.getElementById('etapa-pronto')
+        if (d.nome) document.getElementById('titulo-pronto').textContent = 'Pronto, ' + d.nome.split(' ')[0] + '! O guia é seu.'
+        pronto.classList.add('on')
+        pronto.focus()
+      })
+      .catch(function () { aviso.textContent = 'Sem conexão. Confira a internet e tente de novo.' })
+      .then(function () { botao.disabled = false; botao.textContent = 'Quero o guia grátis' })
+  })
+})()
+</script>
+</body>
+</html>
