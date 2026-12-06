@@ -55,6 +55,7 @@ function Privacidade() {
         'Dados das lojas que você publica no jornal: endereço, telefone, WhatsApp, horário e formas de pagamento.',
         'Conteúdo do mercado: produtos, preços, validades, jornais, cartazes e fotos.',
         'Registro de uso dentro da conta (quem publicou ou mudou o quê), para segurança e suporte.',
+        'Pedido do guia grátis (página /guia-jornal/): nome, e-mail, nome do mercado, WhatsApp (se você informar), a origem do pedido e o registro do seu aceite.',
         'Jornal do cliente final: não pedimos nome, e-mail ou telefone. A "nota" de compras fica só no celular do cliente. Contamos aberturas do jornal de forma agregada, sem identificar ninguém.',
       ]} />
       <H>Para que usamos</H>
@@ -63,12 +64,14 @@ function Privacidade() {
         'Cobrar a assinatura e emitir nota fiscal (obrigação legal e contrato).',
         'Dar suporte, avisar sobre mudanças e manter a segurança (legítimo interesse).',
         'Mostrar ao mercado quantas pessoas abriram o jornal, de forma agregada.',
+        'Enviar o guia que você pediu e e-mails sobre o ClawMarket e o teste grátis (consentimento). Você cancela pelo link no fim de cada e-mail ou pelo e-mail de contato, e aí apagamos o seu cadastro do guia.',
       ]} />
       <P>Não vendemos dados. Não usamos os seus dados para anúncios de terceiros.</P>
       <H>Com quem compartilhamos</H>
       <L itens={[
         'Supabase: banco de dados e login, servidores na nuvem.',
         'Vercel: hospedagem do site.',
+        'Brevo: envio dos e-mails do guia grátis (nome, e-mail, mercado e WhatsApp de quem pediu o guia).',
         'Gateway de pagamento: só os dados da cobrança, quando a assinatura começar.',
         'Autoridades, quando a lei exigir.',
       ]} />
