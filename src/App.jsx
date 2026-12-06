@@ -29,6 +29,7 @@ const Manual = lazy(() => import('./pages/Manual'))
 const Conheca = lazy(() => import('./pages/Conheca'))
 const Legal = lazy(() => import('./pages/Legal'))
 const MeuPlano = lazy(() => import('./pages/MeuPlano'))
+const MercadosCadastrados = lazy(() => import('./pages/MercadosCadastrados'))
 import AvisoCookies from './components/AvisoCookies'
 import NovaSenha from './components/NovaSenha'
 const Anuncio = lazy(() => import('./pages/Anuncio'))
@@ -66,7 +67,7 @@ function DoMercado({ children }) {
   return <div key={mercado} className="contents">{children}</div>
 }
 
-function Protegida({ chave, children }) {
+function Protegida({ chave, soMaster, children }) {
   const { usuario, carregandoSessao } = useStore()
   const location = useLocation()
   if (carregandoSessao) return <Carregando />
@@ -74,6 +75,7 @@ function Protegida({ chave, children }) {
   // Login marcado para trocar a senha (ex.: o master): troca antes de liberar o resto.
   if (usuario.trocarSenha) return <TrocarSenhaObrigatoria />
   if (chave && !podeVer(usuario.papel, chave)) return <Navigate to="/" replace />
+  if (soMaster && !usuario.master) return <Navigate to="/" replace />
   return children
 }
 
@@ -158,6 +160,7 @@ export default function App() {
             <Route path="visitas" element={<Protegida chave="visitas"><Visitas /></Protegida>} />
             <Route path="manual" element={<Protegida chave="manual"><Manual /></Protegida>} />
             <Route path="plano" element={<Protegida chave="plano"><MeuPlano /></Protegida>} />
+            <Route path="mercados" element={<Protegida soMaster><MercadosCadastrados /></Protegida>} />
           </Route>
           {/* endereço exclusivo de cada mercado: #/bom-preco e #/bom-preco/whatsapp */}
           <Route path="/:mercado" element={<DoMercado><Suspense fallback={<TelaAbertura />}><JornalPapel /></Suspense></DoMercado>} />

@@ -1,7 +1,7 @@
 import { NomeClawMarket, SimboloClawMarket } from './MarcaClawMarket'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useStore, NAV, podeVer } from '../store/StoreContext'
+import { useStore, NAV, podeVer, podeVerItem } from '../store/StoreContext'
 import { Icon, ImagemAba } from './ui'
 import { caminhoDoMercado } from '../lib/nuvem'
 import { InstallButton, OfflineBadge } from './Pwa'
@@ -76,7 +76,7 @@ export default function Layout() {
   )
   // Banners e "Ver site do cliente" não têm imagem 3D de aba (abas/*.webp): usam o ícone
   // lucide do NAV. O resto continua com a imagem 3D de sempre.
-  const SEM_IMAGEM_ABA = new Set(['banners', 'site'])
+  const SEM_IMAGEM_ABA = new Set(['banners', 'site', 'mercados'])
   const iconeAba = (n, size) => (SEM_IMAGEM_ABA.has(n.key)
     ? <Icon name={n.icone} size={size} className="shrink-0 text-navy" />
     : <ImagemAba id={n.key} size={size} />)
@@ -86,7 +86,7 @@ export default function Layout() {
   // (a página já trata cortesia e a rota /plano nunca trava).
   // O item externo ('Ver site do cliente') resolve o endereço do mercado na hora.
   const itensVisiveis = NAV
-    .filter((n) => podeVer(usuario.papel, n.key))
+    .filter((n) => podeVerItem(usuario, n))
     .map((n) => (n.externo ? { ...n, path: caminhoDoMercado('encarte') } : n))
   const itensPrincipais = MENU_PRINCIPAL
     .map((key) => itensVisiveis.find((n) => n.key === key))
@@ -176,7 +176,7 @@ export default function Layout() {
                   aria-expanded={maisAberto}
                   className={`relative my-2 flex items-center gap-2 rounded-xl pl-2 pr-3 text-[15px] font-semibold transition-colors duration-150 ${atualNoMais ? 'bg-white/[0.14] text-white' : 'text-white/85 hover:bg-white/[0.07] hover:text-white'}`}
                 >
-                  {atualNoMais && <ImagemAba id={atual.key} size={24} />}
+                  {atualNoMais && iconeAba(atual, 24)}
                   <span className="max-w-[12rem] truncate whitespace-nowrap">{atualNoMais ? atual.label : 'Mais'}</span>
                   <Icon name="ChevronDown" size={15} />
                   {atualNoMais && <span className="absolute inset-x-3 -bottom-2 h-[3px] rounded-t bg-offer" />}
@@ -273,7 +273,7 @@ export default function Layout() {
               {/* o que fazer nesta aba: sempre visível e bem legível, também no celular */}
               <div className="flex min-w-0 items-center gap-3 md:gap-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-navy/10 md:h-14 md:w-14">
-                  <ImagemAba id={atual.key} size={32} />
+                  {iconeAba(atual, 32)}
                 </span>
                 <div className="min-w-0">
                   <h1 className="display-bengala hidden text-[30px] leading-none text-navy md:block">{atual.label}</h1>

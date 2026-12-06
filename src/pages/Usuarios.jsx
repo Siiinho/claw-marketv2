@@ -82,7 +82,7 @@ export default function Usuarios() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-soft/8">
-              {NAV.map((n) => (
+              {NAV.filter((n) => !n.soMaster).map((n) => (
                 <tr key={n.key} className="hover:bg-cream-200/50">
                   <td className="px-4 py-2.5 font-medium text-ink md:px-5">{n.label}</td>
                   {Object.keys(COR_PAPEL).map((papel) => (
