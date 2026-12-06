@@ -51,7 +51,8 @@ export default function MercadosCadastrados() {
     try {
       const j = await adminMercados('lista')
       setDados(j)
-      setUrl(j.webhook?.url || '')
+      // o campo já vem com a URL em uso (tela, variável da Vercel ou o padrão do servidor)
+      setUrl(j.webhook?.url || j.webhook?.efetiva || '')
     } catch (e) {
       setErro(e.status === 403 ? 'Só o login admin master, conectado à nuvem, vê os mercados cadastrados.' : e.message)
     } finally {
@@ -198,7 +199,7 @@ export default function MercadosCadastrados() {
         )}
       </Secao>
 
-      <Secao titulo="Webhook de cadastro novo" descricao="Quando um mercado se cadastra, o servidor envia na hora um POST com nome do mercado, dono, e-mail, WhatsApp, plano e data. Sem URL, nada é enviado e o cadastro segue normal.">
+      <Secao titulo="Webhook de cadastro novo" descricao="Quando um mercado se cadastra, o servidor envia na hora um POST com nome do mercado, dono, e-mail, WhatsApp, plano e data. Campo vazio usa a variável WEBHOOK_CADASTRO_URL da Vercel ou a URL padrão. Se o envio falhar, o cadastro segue normal.">
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <div className="flex-1">
             <Campo label="URL do webhook (https://)">
@@ -209,14 +210,15 @@ export default function MercadosCadastrados() {
             <Botao onClick={() => acao('config', { url }, url ? 'URL do webhook salva.' : 'URL do webhook apagada.')} disabled={!dados || !!ocupado}>
               <Icon name={ocupado === 'config' ? 'Loader2' : 'Save'} size={16} className={ocupado === 'config' ? 'animate-spin' : ''} /> Salvar
             </Botao>
-            <Botao variante="contorno" onClick={() => acao('testar', {}, 'Evento de teste enviado com sucesso.')} disabled={!dados || !!ocupado || (url !== (dados?.webhook?.url || ''))}>
+            <Botao variante="contorno" onClick={() => acao('testar', {}, 'Evento de teste enviado com sucesso.')} disabled={!dados || !!ocupado || (url !== (dados?.webhook?.url || dados?.webhook?.efetiva || ''))}>
               <Icon name={ocupado === 'testar' ? 'Loader2' : 'Send'} size={16} className={ocupado === 'testar' ? 'animate-spin' : ''} /> Testar webhook
             </Botao>
           </div>
         </div>
         <ul className="mt-3 space-y-1 text-sm text-ink-soft">
           {dados?.webhook?.origem === 'variavel' && <li>Usando a URL da variável WEBHOOK_CADASTRO_URL da Vercel (o campo acima, se preenchido, tem prioridade).</li>}
-          {url !== (dados?.webhook?.url || '') && <li>Salve a URL antes de testar.</li>}
+          {url !== (dados?.webhook?.url || dados?.webhook?.efetiva || '') && <li>Salve a URL antes de testar.</li>}
+          {dados?.webhook?.origem === 'padrao' && <li>Usando a URL padrão do sistema (caixa de teste do webhook.site). Para trocar, cole outra e salve.</li>}
           <li>Nunca vão no envio: senha, token, código da equipe, documento ou dados de pagamento.</li>
           {dados?.webhook?.assinado && <li>Cada envio leva a assinatura x-clawmarket-assinatura (HMAC SHA-256).</li>}
         </ul>

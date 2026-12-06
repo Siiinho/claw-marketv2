@@ -193,6 +193,30 @@ Guia de operação do dia a dia em [docs/GUIA-DE-USO.md](docs/GUIA-DE-USO.md).
 
 ---
 
+## 🔔 Webhook de cadastro novo (tela "Mercados cadastrados")
+
+Quando um mercado se cadastra, o banco chama `/api/admin-mercados?acao=cadastro` (gatilho em
+`cm_mercados`, pelo `pg_net`) e o servidor faz um POST com o cadastro para a URL do webhook.
+O admin master vê o status de cada envio em **Mais › Mercados cadastrados**.
+
+**De onde vem a URL** (a primeira que existir):
+1. o campo "URL do webhook" na tela (gravado em `cm_admin_config`);
+2. a variável `WEBHOOK_CADASTRO_URL` da Vercel;
+3. o padrão do código: `https://webhook.site/ceab779b-22c3-48a7-b5aa-9d5dbc13ce25` (caixa de teste).
+
+**Na Vercel:** Project › Settings › Environment Variables › Add:
+nome `WEBHOOK_CADASTRO_URL`, valor `https://webhook.site/ceab779b-22c3-48a7-b5aa-9d5dbc13ce25`,
+ambientes **Production** e **Preview**. Depois, Redeploy. Opcional: `WEBHOOK_CADASTRO_SEGREDO`
+(assinatura HMAC em `x-clawmarket-assinatura`).
+
+**Payload** (nunca leva senha, token, código da equipe, documento ou pagamento):
+`evento`, `teste`, `mercado {id, nome, site}`, `dono {nome, email, whatsapp}`,
+`plano {nome, status, teste_ate}`, `cadastrado_em`.
+
+**Depende da migração** `supabase/2026-12-06-admin-mercados-webhook.sql` (rodar no SQL Editor):
+disparo automático no cadastro, salvar a URL pela tela e o registro/status dos envios.
+Testar sem banco: `node scripts/testar-webhook-cadastro.mjs` (envia um cadastro fictício).
+
 ## 🖼️ Imagens por código de barras (EAN Images)
 
 A chave fica **só no servidor**, nunca no navegador. No PC onde o app roda, crie o

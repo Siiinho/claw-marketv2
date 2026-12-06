@@ -11,8 +11,9 @@
 //   Chamado pelo gatilho cm_mercados_avisar_cadastro (pg_net) no momento do cadastro.
 //
 // Variáveis na Vercel: SUPABASE_SERVICE_ROLE_KEY e VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
-// (já existem). Opcionais: WEBHOOK_CADASTRO_URL (usada quando o campo da tela estiver vazio) e
-// WEBHOOK_CADASTRO_SEGREDO (assina o corpo em x-clawmarket-assinatura, HMAC SHA-256).
+// (já existem). Opcionais: WEBHOOK_CADASTRO_URL (usada quando o campo da tela estiver vazio; sem
+// ela vale URL_WEBHOOK_PADRAO abaixo) e WEBHOOK_CADASTRO_SEGREDO (assina o corpo em
+// x-clawmarket-assinatura, HMAC SHA-256).
 // O payload NUNCA leva senha, token, código de convite, documento nem dado de pagamento.
 import crypto from 'node:crypto'
 
@@ -23,6 +24,9 @@ const SERV = () => env('SUPABASE_SERVICE_ROLE_KEY')
 const DOMINIO_INTERNO = /@usuarios\.clawmarket\.app$/i
 const EVENTO = 'mercado.cadastrado'
 const SITE = 'https://claw-marketv2.vercel.app'
+// Destino padrão (caixa de teste do webhook.site escolhida pelo dono em 06/12/2026). Vale quando o
+// campo da tela e a variável WEBHOOK_CADASTRO_URL estão vazios. Troque pela URL definitiva depois.
+export const URL_WEBHOOK_PADRAO = 'https://webhook.site/ceab779b-22c3-48a7-b5aa-9d5dbc13ce25'
 
 async function supa(caminho, opcoes = {}) {
   const r = await fetch(`${SUPA()}/rest/v1/${caminho}`, {
@@ -76,12 +80,12 @@ async function gravarConfig(chave, valor) {
   })
 }
 
-// URL do webhook: a da tela do admin; se vazia, a variável WEBHOOK_CADASTRO_URL.
+// URL do webhook: a da tela do admin; se vazia, a variável WEBHOOK_CADASTRO_URL; se vazia, o padrão.
 async function urlWebhook() {
   const daTela = await lerConfig('webhook_cadastro_url').catch(() => '')
   if (daTela) return { url: daTela, origem: 'tela' }
   if (env('WEBHOOK_CADASTRO_URL')) return { url: env('WEBHOOK_CADASTRO_URL'), origem: 'variavel' }
-  return { url: '', origem: '' }
+  return { url: URL_WEBHOOK_PADRAO, origem: 'padrao' }
 }
 export function urlValida(url) {
   try {
@@ -235,7 +239,7 @@ export default async function handler(req, res) {
     if (acao === 'lista' && req.method === 'GET') {
       const [mercados, web] = await Promise.all([montarLista(), urlWebhook()])
       const daTela = await lerConfig('webhook_cadastro_url').catch(() => '')
-      return res.status(200).json({ mercados, webhook: { url: daTela, origem: web.origem, temVariavel: Boolean(env('WEBHOOK_CADASTRO_URL')), assinado: Boolean(env('WEBHOOK_CADASTRO_SEGREDO')) } })
+      return res.status(200).json({ mercados, webhook: { url: daTela, efetiva: web.url, origem: web.origem, temVariavel: Boolean(env('WEBHOOK_CADASTRO_URL')), assinado: Boolean(env('WEBHOOK_CADASTRO_SEGREDO')) } })
     }
     if (req.method !== 'POST') return res.status(405).json({ erro: 'use POST' })
     if (acao === 'config') {
