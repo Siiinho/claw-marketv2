@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "testar:eanimages": "node scripts/testar-eanimages.mjs",
-    "beta": "vite --mode beta"
+    "beta": "vite --mode beta",
+    "test": "node --test tests/*.test.mjs",
+    "test:sql": "bash tests/sql/rodar.sh"
   },
   "dependencies": {
     "@fontsource/alfa-slab-one": "^5.3.0",

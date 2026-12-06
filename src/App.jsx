@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
-import { definirMercadoSite } from './lib/nuvem'
+import { definirMercadoSite, dominioBase } from './lib/nuvem'
+import { classificarHost } from './lib/dominio'
+import SiteDoHost from './components/SiteDoHost'
 import { useStore, podeVer } from './store/StoreContext'
 import { MarcaContexto, marcaPublica } from './lib/marca'
 import AberturaApp from './components/AberturaApp'
@@ -110,10 +112,24 @@ function TrocarSenhaObrigatoria() {
   )
 }
 
+// Aberto pelo domínio personalizado de um mercado (<mercado>.<VITE_DOMINIO_BASE>)? Sem domínio base
+// configurado, ou em claw-marketv2.vercel.app / localhost, é sempre { tipo: 'outro' }: o app de sempre.
+const HOST = typeof window === 'undefined' ? { tipo: 'outro' } : classificarHost(window.location.hostname, dominioBase())
+
 export default function App() {
   const { usuario, carregandoSessao, config } = useStore()
   // abertura animada só ao entrar no app (o site do cliente abre direto no jornal)
   const [comAbertura] = useState(() => typeof window === 'undefined' || !ehSiteDoCliente(window.location.hash))
+  // Subdomínio de mercado: só o site daquele mercado, sem painel, login nem rotas de outros mercados.
+  if (HOST.tipo === 'mercado' || HOST.tipo === 'invalido') {
+    return (
+      <MarcaContexto.Provider value={marcaPublica(config?.mercado)}>
+        <Suspense fallback={null}>
+          <SiteDoHost subdominio={HOST.subdominio} invalido={HOST.tipo === 'invalido'} />
+        </Suspense>
+      </MarcaContexto.Provider>
+    )
+  }
   return (
     <MarcaContexto.Provider value={marcaPublica(config?.mercado)}>
       {comAbertura && <AberturaApp pronto={!carregandoSessao} />}

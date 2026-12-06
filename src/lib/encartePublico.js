@@ -12,7 +12,7 @@
 // Regra de negócio: a validade do produto NUNCA sai daqui. Só passam os campos
 // que o cliente pode ver.
 import { restaurarImagensSalvas } from './produtoApi'
-import { nuvemAtiva, publicarEncarteNuvem, lerEncarteNuvem, versaoEncarteNuvem, assinarEncarteNuvem, mercadoAtual, MERCADO_PADRAO, caminhoDoMercado } from './nuvem'
+import { nuvemAtiva, publicarEncarteNuvem, lerEncarteNuvem, versaoEncarteNuvem, assinarEncarteNuvem, mercadoAtual, MERCADO_PADRAO, caminhoDoMercado, linkPublico, dominioDoLogin, mercadoDoLogin, dominioBase } from './nuvem'
 
 // Fotos que só existem no PC da loja (/api/...) viram imagem embutida e menor antes de ir para a
 // nuvem, para abrir em qualquer celular.
@@ -133,6 +133,8 @@ export async function statusSiteEncarte() {
 export function linkDoEncarte(enderecos = []) {
   const { protocol, hostname, port, pathname } = window.location
   const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname)
+  // Domínio personalizado do mercado ATIVO: é ele que vai no QR e na tag (senão, o endereço atual).
+  if (!local && dominioBase() && mercadoAtual() === mercadoDoLogin() && dominioDoLogin()?.status === 'active') return linkPublico('encarte')
   const host = local && enderecos[0] ? `${enderecos[0]}${port ? `:${port}` : ''}` : window.location.host
   return `${protocol}//${host}${pathname}${caminhoDoMercado('encarte')}`
 }

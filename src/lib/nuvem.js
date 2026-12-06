@@ -4,6 +4,7 @@ import { podeContarVisita } from './empresa'
 // .env do PC). Sem elas o app continua guardando tudo no próprio aparelho.
 // A tabela e as regras de acesso estão em supabase/clawmarket.sql.
 import { supabase as clienteReal, supabaseAtivo } from './supabase'
+import { MERCADO_PADRAO, gerarSlug, enderecoValido, caminhoPublico, linkPublicoDoMercado, normalizarDominioBase } from './dominio'
 
 // Os testes automáticos trocam o cliente por um falso (window.__clawmarketSupabase).
 const cliente = () => (typeof window !== 'undefined' && window.__clawmarketSupabase) || clienteReal
@@ -15,13 +16,21 @@ const TABELA = 'cm_itens'
 // Cada login é de um mercado (cm_perfis.mercado_id) e a nuvem só deixa ver e gravar o dele.
 // O Bengala (primeiro cliente) guarda os ids como sempre; os outros mercados guardam
 // "<mercado>~<id>", assim o mesmo "config/loja" ou "encarte/publicado" existe para cada um.
-export const MERCADO_PADRAO = 'bengala'
+export { MERCADO_PADRAO }
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/
 let mercadoLogin = MERCADO_PADRAO
-let mercadoSite = null // site do cliente aberto por #/m/<mercado>/...
+let mercadoSite = null // site do cliente aberto por #/m/<mercado>/... ou pelo subdomínio do mercado
+let mercadoTravado = null // site aberto pelo subdomínio <mercado>.<domínio base>: só ESTE mercado
 export const mercadoDoLogin = () => mercadoLogin
-export const mercadoAtual = () => mercadoSite || mercadoLogin
-export function definirMercadoSite(slug) { mercadoSite = slug && SLUG.test(slug) ? slug : null }
+export const mercadoAtual = () => mercadoTravado || mercadoSite || mercadoLogin
+export function definirMercadoSite(slug) {
+  // No subdomínio de um mercado nenhuma rota troca o mercado (isolamento: #/<outro> não abre outro).
+  if (mercadoTravado) return
+  mercadoSite = slug && SLUG.test(slug) ? slug : null
+}
+// Chamado uma vez quando o app abre pelo subdomínio do mercado (ver src/components/SiteDoHost.jsx).
+export function travarMercadoSite(slug) { if (!mercadoTravado && slug && SLUG.test(slug)) mercadoTravado = slug }
+export const mercadoEstaTravado = () => Boolean(mercadoTravado)
 const prefixo = (m) => (m && m !== MERCADO_PADRAO ? `${m}~` : '')
 const comPrefixo = (id, m = mercadoLogin) => `${prefixo(m)}${id}`
 const semPrefixo = (id, m = mercadoLogin) => {
@@ -31,25 +40,53 @@ const semPrefixo = (id, m = mercadoLogin) => {
 // Endereço público de uma página do mercado: o jornal fica no endereço exclusivo dele
 // (#/bom-preco) e o WhatsApp em #/bom-preco/whatsapp. O jornal do Bengala fica em #/bengala (desde
 // 05/12/2026 o #/encarte é o jornal de demonstração do ClawMarket) e o WhatsApp dele segue em #/whatsapp.
+// No subdomínio do mercado os caminhos são relativos a ele (#/ e #/whatsapp).
 export function caminhoDoMercado(pagina, m = mercadoAtual()) {
-  if ((!m || m === MERCADO_PADRAO) && (pagina === 'encarte' || pagina === 'folhear')) return `#/${MERCADO_PADRAO}`
-  if (!m || m === MERCADO_PADRAO) return `#/${pagina}`
-  return pagina === 'encarte' || pagina === 'folhear' ? `#/${m}` : `#/${m}/${pagina}`
+  return caminhoPublico(pagina, m, { noSubdominio: Boolean(mercadoTravado) && m === mercadoTravado })
 }
 
-// Endereço a partir do nome ("Mercado Bom Preço" -> "mercado-bom-preco"), igual à nuvem.
-export const enderecoDoNome = (nome) => String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
-const RESERVADOS = new Set(['encarte', 'encarte-lista', 'folhear', 'whatsapp', 'login', 'm', 'produtos', 'ofertas', 'precificacao',
-  'cartazes', 'jornal', 'relatorios', 'sustentabilidade', 'scanner', 'usuarios', 'config', 'mercado', 'visitas', 'api', 'admin',
-  'assets', 'clawmarket', 'app', 'site', 'www', 'teste', 'manual', 'conheca', 'anuncio', 'video', 'termos', 'privacidade', 'cookies', 'assinatura', 'suporte', 'planos', 'vendas', 'plano'])
-export const enderecoValido = (e) => SLUG.test(e || '') && !RESERVADOS.has(e)
+// Endereço a partir do nome ("Mercado Bom Preço" -> "mercado-bom-preco"), igual à nuvem (cm_slug).
+export const enderecoDoNome = (nome) => gerarSlug(nome)
+export { enderecoValido }
 // O endereço está livre? (null = não deu para conferir agora)
 export async function enderecoLivre(e) {
   if (!enderecoValido(e)) return false
   if (!nuvemAtiva()) return null
   const { data, error } = await cliente().rpc('cm_endereco_livre', { p_endereco: e })
   return error ? null : Boolean(data)
+}
+
+// ---------- domínio personalizado (<subdominio>.<VITE_DOMINIO_BASE>) ----------
+// Domínio base do ClawMarket. Vazio enquanto o domínio não existe: todo link usa #/<slug>.
+export const dominioBase = () => normalizarDominioBase(import.meta.env?.VITE_DOMINIO_BASE)
+// Subdomínio e status do mercado do login ({ subdominio, status: 'pending'|'active' } ou null).
+let dominioLogin = null
+export const dominioDoLogin = () => dominioLogin
+async function lerDominioDoLogin() {
+  try {
+    const { data, error } = await cliente().rpc('cm_dominio_meu_mercado')
+    const linha = Array.isArray(data) ? data[0] : data
+    dominioLogin = !error && linha?.subdominio ? { subdominio: linha.subdominio, status: linha.status } : null
+  } catch (_) {
+    dominioLogin = null // banco sem a migração do domínio: fica no endereço atual
+  }
+  return dominioLogin
+}
+// Link do jornal (ou do WhatsApp) do mercado do login para o painel, QR e tag: o domínio
+// personalizado quando ATIVO; senão o endereço atual (origem + #/<slug>).
+export function linkPublico(pagina = 'encarte', origem = typeof window !== 'undefined' ? `${window.location.origin}${import.meta.env?.BASE_URL || '/'}` : '') {
+  const m = mercadoAtual()
+  const d = m === mercadoLogin ? dominioLogin : null
+  return linkPublicoDoMercado({ mercado: m, subdominio: d?.subdominio, status: d?.status, dominioBase: dominioBase(), origem, pagina })
+}
+// Site aberto pelo subdomínio: qual mercado ele é? Devolve { id } só se o subdomínio
+// existir e estiver ATIVO; null se não existir; undefined se não deu para conferir agora.
+export async function mercadoDoSubdominio(subdominio) {
+  if (!nuvemAtiva()) return undefined
+  const { data, error } = await cliente().rpc('cm_mercado_do_subdominio', { p_subdominio: subdominio })
+  if (error) return undefined
+  // a função devolve só o id (texto) do mercado, ou null
+  return typeof data === 'string' && SLUG.test(data) ? { id: data } : null
 }
 const DOMINIO = 'usuarios.clawmarket.app'
 
@@ -99,7 +136,8 @@ async function lerPerfil(id) {
         const { data: nome } = await cliente().rpc('cm_nome_meu_mercado')
         mercadoNome = nome || null
       }
-      return { ...perfil, mercadoNome, convite: m?.convite || null }
+      await lerDominioDoLogin()
+      return { ...perfil, mercadoNome, convite: m?.convite || null, dominio: dominioLogin }
     }
     await new Promise((r) => setTimeout(r, 300)) // o perfil é criado por gatilho logo após o cadastro
   }
@@ -186,6 +224,7 @@ export async function conferirAssinaturaNuvem({ pagamento, assinatura }) {
 export async function sairNuvem() {
   await cliente().auth.signOut()
   mercadoLogin = MERCADO_PADRAO
+  dominioLogin = null
 }
 
 // Código para entrar na equipe: devolve o nome do mercado (ou null se não existir).

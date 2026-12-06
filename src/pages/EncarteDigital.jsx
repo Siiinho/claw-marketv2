@@ -275,7 +275,9 @@ function PreviewProduto({ produto, lista, onTrocar, onFechar, tema, encarte, loj
   const setor = setorById(produto.setor)
   const desconto = Number(produto.descontoJornal) || 0
   const economia = Number(produto.precoNormal) - Number(produto.precoJornal)
-  const linkProduto = `${linkDoEncarte()}?p=${encodeURIComponent(produto.id)}`
+  // no domínio personalizado o link é https://<mercado>.<base>/ (sem #): o produto vai em #/?p=
+  const linkBase = linkDoEncarte()
+  const linkProduto = `${linkBase.includes('#') ? linkBase : `${linkBase}#/`}?p=${encodeURIComponent(produto.id)}`
   const textoOferta = `${produto.nome}${produto.gramagem ? ` ${produto.gramagem}` : ''} por ${formatBRL(produto.precoJornal)}${encarte?.mercado ? ` no ${encarte.mercado}` : ''}`
   const whats = soDigitos(loja?.whatsapp)
   const linkWhats = whats ? `https://wa.me/${whats.length <= 11 ? `55${whats}` : whats}?text=${encodeURIComponent(`Olá! Vi no encarte: ${textoOferta}.`)}` : null
