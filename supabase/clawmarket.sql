@@ -162,3 +162,8 @@ grant execute on function public.cm_registrar_visita(text, boolean) to anon, aut
 -- 04/12/2026: migração 2026-12-04-seguranca-convite.sql (rodar no SQL Editor): cm_convite_mercado só
 -- para logados (sem anon) e com limite de tentativas erradas; códigos novos com 12 letras e números
 -- (cm_gerar_convite). Os códigos antigos de 6 caracteres continuam valendo até serem trocados.
+
+-- 06/12/2026: migração 2026-12-06-dominio-personalizado.sql (rodar no SQL Editor): subdomínio único por
+-- mercado (cm_mercados.subdominio, dominio_status pending/active), cm_dominio_config, criação do mercado
+-- segura contra corrida (cm_criar_mercado), cm_mercado_do_subdominio para o site do cliente.
+-- Não liga domínio nenhum: quem liga é POST /api/dominio?acao=ativar (ver docs/DOMINIO-PERSONALIZADO.md).
