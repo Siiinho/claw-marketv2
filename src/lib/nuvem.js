@@ -257,6 +257,23 @@ export async function tokenNuvem() {
   return data?.session?.access_token || null
 }
 
+// Tela "Mercados cadastrados" (só o admin master): o servidor confere o token a cada pedido.
+export async function adminMercados(acao, corpo) {
+  const token = await tokenNuvem()
+  const r = await fetch(`/api/admin-mercados?acao=${acao}`, {
+    method: corpo ? 'POST' : 'GET',
+    headers: { ...(corpo ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    const e = new Error(j.erro || 'Não foi possível falar com o servidor agora.')
+    e.status = r.status
+    throw e
+  }
+  return j
+}
+
 // ---------- fotos dos produtos (pasta pública "produtos" do Supabase Storage) ----------
 const PASTA_FOTOS = 'produtos'
 

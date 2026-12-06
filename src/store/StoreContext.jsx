@@ -53,11 +53,13 @@ export const NAV = [
   { key: 'mercado', label: 'Meu mercado', path: '/mercado', icone: 'Store' },
   { key: 'config', label: 'Configurações', path: '/config', icone: 'Settings' },
   { key: 'plano', label: 'Meu plano', path: '/plano', icone: 'CreditCard' },
+  // só o admin master (login "admin"); o servidor confere de novo em /api/admin-mercados
+  { key: 'mercados', label: 'Mercados cadastrados', path: '/mercados', icone: 'Building2', soMaster: true },
 ]
 
 export const PERMISSOES = {
   // Administrador: acesso total (inclui Precificação, que envolve custo, Relatórios, Usuários, Config)
-  admin: NAV.map((n) => n.key),
+  admin: NAV.filter((n) => !n.soMaster).map((n) => n.key),
   // Gerente: monta ofertas/cartazes/jornal e adiciona produtos à fila — SEM precificação por custo
   gerente: ['dashboard', 'manual', 'produtos', 'ofertas', 'cartazes', 'jornal', 'banners', 'site', 'scanner', 'visitas'],
   // Repositor: operação de chão de loja
@@ -69,6 +71,8 @@ export const CARGOS = { admin: 'Administrador', gerente: 'Gerente', repositor: '
 // JSON com as chaves em ordem: a nuvem (jsonb) devolve as chaves em outra ordem.
 const jsonOrdenado = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x))
 export const podeVer = (papel, key) => (PERMISSOES[papel] || []).includes(key)
+// Telas do admin master (cm_perfis.master): nenhum papel de mercado as vê.
+export const podeVerItem = (usuario, n) => (n.soMaster ? Boolean(usuario?.master) : podeVer(usuario?.papel, n.key))
 export const podeEditar = (papel) => papel === 'admin' || papel === 'gerente'
 
 function carregar() {
