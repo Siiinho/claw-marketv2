@@ -53,7 +53,7 @@ export default function MeuPlano() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">
       <p className={`rounded-2xl px-4 py-3 font-semibold ${situacao.cor}`}>{conferindo ? 'Conferindo o seu pagamento no Mercado Pago…' : situacao.txt}</p>
-      {!plano.livre && (
+      {(
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex rounded-xl bg-cream-200 p-1" role="radiogroup" aria-label="Forma de pagamento">

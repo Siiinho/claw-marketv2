@@ -286,7 +286,7 @@ export default function Jornal() {
   const contagemSetor = (id) => remessa.filter((p) => p.setor === id).length
   const proximosDias = Array.from({ length: 7 }, (_, i) => dataISOmaisDias(i))
 
-  const semPreco = remessa.filter((p) => !(precoNoJornal(p) > 0))
+  const semPreco = remessa.filter((p) => !(p.precoPromo > 0))
   // Erros dos campos de preço do passo 2 (o que está escrito e ainda não foi gravado).
   const [errosPreco, setErrosPreco] = useState({})
   const marcarErro = useCallback((id, erro) => setErrosPreco((atual) => ((atual[id] || null) === erro ? atual : { ...atual, [id]: erro })), [])
