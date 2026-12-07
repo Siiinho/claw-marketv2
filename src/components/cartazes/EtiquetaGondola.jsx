@@ -69,15 +69,18 @@ export function EtiquetaGondola({ produto, variante = 'amarela', w = ETIQUETA_MM
   const { reais, centavos } = partesPreco(produto.precoJornal)
   const desconto = Number(produto.precoNormal) > Number(produto.precoJornal) + 0.009
   // O número grande encolhe quando o preço tem mais dígitos (área do preço: 33 a 75 mm).
-  const fonteReais = Math.min(22, 23 / (reais.length * 0.62))
+  const fonteReais = Math.min(22, 21.5 / (reais.length * 0.62))
+  // Selos longos ("Queima de estoque", "Leve mais, pague menos") encolhem para caber inteiros.
+  const textoSelo = String(selo.texto || '')
+  const fonteSelo = Math.min(termica ? 2 : 2.3, (termica ? 36 : 22) / (Math.max(1, textoSelo.length) * 0.72))
   const foto = produto.imagem || null
 
   const seloOferta = !selo.nenhum && (
     <div style={{
       display: 'inline-block', background: termica ? PRETO : VERMELHO, color: '#ffffff', border: termica ? 'none' : `${m(0.35)}px solid ${DOURADO}`,
-      borderRadius: m(1), padding: `${m(0.45)}px ${m(1.6)}px`, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: termica ? m(2) : m(2.3),
-      lineHeight: 1, letterSpacing: '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap', maxWidth: termica ? m(40) : m(26), overflow: 'hidden',
-    }}>{selo.texto}</div>
+      borderRadius: m(1), padding: `${m(0.45)}px ${m(textoSelo.length > 10 ? 1 : 1.6)}px`, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: m(fonteSelo),
+      lineHeight: 1, letterSpacing: textoSelo.length > 10 ? '0.01em' : '0.04em', textTransform: 'uppercase', whiteSpace: 'nowrap', maxWidth: termica ? m(40) : m(26), overflow: 'hidden',
+    }}>{textoSelo}</div>
   )
 
   return (
