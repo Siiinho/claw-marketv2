@@ -5,6 +5,7 @@ import { unidadeDe } from './PaginaTemplate'
 import SeloArte from './SeloArte'
 import { CamadaCartaz } from './cartazes/camadas'
 import { SeloQrJornal } from './cartazes/QrJornal'
+import { EtiquetaGondola, ETIQUETA_MM, PX_POR_MM } from './cartazes/EtiquetaGondola'
 
 // Cartazes de oferta para impressão: folha A4 com 1 cartaz A4, 2 A5, 4 A6 ou 8 A7,
 // e folha de etiquetas de gôndola (24 por A4). Fundo branco para gastar pouca tinta,
@@ -19,6 +20,7 @@ export const TAMANHOS_CARTAZ = {
   A6: { id: 'A6', nome: 'A6', desc: '4 por folha', cols: 2, lins: 2 },
   A7: { id: 'A7', nome: 'A7', desc: '8 por folha', cols: 2, lins: 4 },
   etiqueta: { id: 'etiqueta', nome: 'Etiqueta', desc: 'gôndola, 24 por folha', cols: 3, lins: 8 },
+  gondola: { id: 'gondola', nome: 'Etiqueta 100x50', desc: 'gôndola 100 x 50 mm, 8 por folha', cols: 2, lins: 4 },
 }
 
 export const porFolha = (tamanho) => {
@@ -139,8 +141,26 @@ export function Etiqueta({ produto, w, h }) {
 }
 
 // Folha A4 com os cartazes (ou etiquetas) e linhas pontilhadas de corte.
-export const FolhaCartazes = forwardRef(function FolhaCartazes({ itens, tamanho = 'A4', encarte }, ref) {
+// Etiqueta 100x50: tamanho real (100 x 50 mm), 2 x 4 centralizadas na folha A4.
+export const FolhaCartazes = forwardRef(function FolhaCartazes({ itens, tamanho = 'A4', encarte, variante }, ref) {
   const t = TAMANHOS_CARTAZ[tamanho] || TAMANHOS_CARTAZ.A4
+  if (t.id === 'gondola') {
+    const w = ETIQUETA_MM.largura * PX_POR_MM
+    const h = ETIQUETA_MM.altura * PX_POR_MM
+    const x0 = (FOLHA_A4.largura - w * t.cols) / 2
+    const y0 = (FOLHA_A4.altura - h * t.lins) / 2
+    return (
+      <div ref={ref} className="arte-fixa relative bg-white" style={{ width: FOLHA_A4.largura, height: FOLHA_A4.altura }}>
+        {itens.map((p, i) => (
+          <div key={p.id || i} className="absolute" style={{ left: x0 + (i % t.cols) * w, top: y0 + Math.floor(i / t.cols) * h, width: w, height: h }}>
+            <EtiquetaGondola produto={p} variante={variante} w={w} />
+            {/* linha de corte por cima da borda (o contorno CSS não aparece no PNG/PDF) */}
+            <div className="absolute inset-0" style={{ border: '1px dashed #9a9a9a', boxSizing: 'border-box' }} />
+          </div>
+        ))}
+      </div>
+    )
+  }
   const etiqueta = t.id === 'etiqueta'
   const margem = etiqueta ? 18 : 16
   const w = (FOLHA_A4.largura - margem * 2) / t.cols
