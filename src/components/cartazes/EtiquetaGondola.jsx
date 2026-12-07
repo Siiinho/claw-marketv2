@@ -2,6 +2,8 @@ import { formatBRL, partesPreco, seloDoCartaz } from '../../lib/utils'
 import { ehBengala, useMarca } from '../../lib/marca'
 import { unidadeDe } from '../PaginaTemplate'
 import { QrCode } from './QrJornal'
+import { mercadoAtual, MERCADO_PADRAO } from '../../lib/nuvem'
+import logoBengala from '../../assets/logo.png'
 
 // Etiqueta de gôndola 100 x 50 mm (modelo aprovado em 07/12/2026), 8 por folha A4.
 // Bloco escuro à esquerda com o selo da oferta e a foto, nome e preço gigante no meio,
@@ -10,8 +12,9 @@ import { QrCode } from './QrJornal'
 // - amarela: colorida completa (fundo dourado, preço azul-marinho);
 // - branca: fundo branco, preço vermelho;
 // - termica: só preto, para impressora térmica (ex.: Elgin L42 Pro).
-// A validade do produto nunca aparece. Sem logo cadastrada, sai o selo "SUA LOGO AQUI"
-// (nunca a logo nem o nome do Bengala).
+// A validade do produto nunca aparece. A logo é a da conta, a mesma do Meu mercado e do
+// cabeçalho do app (config.mercado.logo). O Bengala sem logo enviada usa a logo oficial dele,
+// como no Meu mercado. Mercado sem logo nenhuma: selo genérico "SUA LOGO AQUI".
 
 export const ETIQUETA_MM = { largura: 100, altura: 50 }
 export const PX_POR_MM = 96 / 25.4 // a folha A4 do app é desenhada a 96 dpi
@@ -37,11 +40,13 @@ const CORES = {
 
 function LogoEtiqueta({ m, cor }) {
   const marca = useMarca()
-  const logo = marca && !ehBengala(marca) ? marca.logo : null
+  const contaBengala = marca ? ehBengala(marca) : mercadoAtual() === MERCADO_PADRAO
+  const logo = marca?.logo || (contaBengala ? logoBengala : null)
   const caixa = { position: 'absolute', left: m(76), top: m(2.2), width: m(22), height: m(11) }
+  const caixaLogo = { ...caixa, top: m(1.4), height: m(13.6) }
   if (logo) {
     return (
-      <div style={{ ...caixa, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ ...caixaLogo, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <img src={logo} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', filter: cor.qr === PRETO ? 'grayscale(1) contrast(1.4)' : undefined }} />
       </div>
     )
