@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Botao, EmptyState, Secao, Rotulo, Escolha, Segmentado } from './ui'
 import PaginaTemplate, { Escalado, FORMATOS, paginarTemplate } from './PaginaTemplate'
-import { FolhaCartazes, FOLHA_A4, paginarCartazes } from './Cartaz'
+import { FolhaCartazes, FOLHA_A4, paginarCartazes, Etiqueta } from './Cartaz'
+import { EtiquetaGondola, MODELOS_ETIQUETA, modeloEtiquetaValido } from './cartazes/EtiquetaGondola'
 import { FolhaCartazesPincel, CartazModelo, MODELOS_CARTAZ, ORIENTACOES, imposicao, paginar } from './cartazes/cartazPincel'
 import { temaCampanhaById } from '../lib/temasCampanha'
 import { plural } from '../lib/utils'
@@ -15,12 +16,18 @@ import { exportarPNG, exportarPDFPaginas, gerarPNG } from '../lib/exportar'
 const SAIDAS = [
   ...Object.values(FORMATOS).map((f) => ({ id: f.id, nome: f.nome, sub: `${f.proporcao} · ${f.uso}`, icone: f.icone })),
   { id: 'cartaz', nome: 'Cartaz', sub: 'A3 a A7, 1 por folha, 7 modelos', icone: 'FileText' },
-  { id: 'etiqueta', nome: 'Etiquetas', sub: 'Preço de gôndola, 24 por folha', icone: 'Tags' },
+  { id: 'etiqueta', nome: 'Etiquetas', sub: 'Preço de gôndola, 24 ou 8 (100x50) por folha', icone: 'Tags' },
 ]
 
 const TAMANHOS = ['A3', 'A4', 'A5', 'A6', 'A7']
 // Produto de exemplo para as miniaturas dos modelos quando a lista está vazia.
 const EXEMPLO = { id: 'exemplo', nome: 'Arroz tipo 1', marca: 'Camil', gramagem: '5 kg', unidade: 'UN', precoNormal: 27.9, precoJornal: 22.99 }
+
+// Último modelo de etiqueta escolhido fica guardado neste aparelho.
+const CHAVE_MODELO_ETIQUETA = 'clawmarket:modelo-etiqueta'
+const lerModeloEtiqueta = () => {
+  try { return modeloEtiquetaValido(localStorage.getItem(CHAVE_MODELO_ETIQUETA)) } catch { return 'classica' }
+}
 
 const slug = (t) => String(t || 'arte').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'arte'
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -58,9 +65,16 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
   const trocarModelo = ctrlCartaz?.onModelo || setModeloLocal
   const trocarOrientacao = ctrlCartaz?.onOrientacao || setOrientacaoLocal
 
+  const [modeloEtiqueta, setModeloEtiqueta] = useState(lerModeloEtiqueta)
+  const trocarModeloEtiqueta = (id) => {
+    setModeloEtiqueta(id)
+    try { localStorage.setItem(CHAVE_MODELO_ETIQUETA, id) } catch { /* sem armazenamento */ }
+  }
+  const etiqueta100 = modeloEtiqueta !== 'classica'
+
   const impressao = saida === 'cartaz' || saida === 'etiqueta'
   const ehCartaz = saida === 'cartaz'
-  const tamanhoAtual = saida === 'etiqueta' ? 'etiqueta' : tamanho
+  const tamanhoAtual = saida === 'etiqueta' ? (etiqueta100 ? 'gondola' : 'etiqueta') : tamanho
   const imp = useMemo(() => imposicao(tamanho, orientacao), [tamanho, orientacao])
   const dim = ehCartaz ? imp.folha : impressao ? FOLHA_A4 : FORMATOS[saida]
   const selecionados = itens.filter((p) => !excluidos.has(p.id))
@@ -74,7 +88,7 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
 
   const nomeArquivo = (i) => {
     if (saida === 'post') return `oferta-${slug(paginas[i]?.[0]?.nome)}`
-    const base = `${slug(titulo)}-${impressao ? (saida === 'etiqueta' ? 'etiquetas' : `cartaz-${tamanho.toLowerCase()}${orientacao === 'paisagem' ? '-deitado' : ''}`) : saida}`
+    const base = `${slug(titulo)}-${impressao ? (saida === 'etiqueta' ? (etiqueta100 ? `etiquetas-100x50-${modeloEtiqueta}` : 'etiquetas') : `cartaz-${tamanho.toLowerCase()}${orientacao === 'paisagem' ? '-deitado' : ''}`) : saida}`
     return paginas.length > 1 ? `${base}-${i + 1}` : base
   }
   // Redes sociais: tamanho exato do formato. Impressão: alta resolução.
@@ -136,7 +150,7 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
     <FolhaCartazesPincel ref={comRef ? (el) => { refs.current[i] = el } : undefined} itens={pagina} tamanho={tamanho} orientacao={orientacao} template={modelo} encarte={encarte} loja={loja}
       onAbrir={!comRef && ctrlCartaz?.onAbrir && !ocupado ? ctrlCartaz.onAbrir : undefined} />
   ) : impressao ? (
-    <FolhaCartazes ref={comRef ? (el) => { refs.current[i] = el } : undefined} itens={pagina} tamanho={tamanhoAtual} encarte={encarte} />
+    <FolhaCartazes ref={comRef ? (el) => { refs.current[i] = el } : undefined} itens={pagina} tamanho={tamanhoAtual} encarte={encarte} variante={modeloEtiqueta} />
   ) : (
     <div ref={comRef ? (el) => { refs.current[i] = el } : undefined} style={{ width: dim.largura, height: dim.altura }}>
       <PaginaTemplate tema={tema} itens={pagina} encarte={encarte} loja={loja} fundo={fundo} layout={layout} formato={saida} numero={saida === 'post' ? null : i + 1} total={paginas.length} escalaLogo={escalaLogo} />
@@ -194,6 +208,32 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
                 <Rotulo>Posição</Rotulo>
                 <Segmentado rotulo="Posição do cartaz" valor={orientacao} onChange={trocarOrientacao} disabled={!!ocupado} opcoes={ORIENTACOES} />
               </div>
+            </div>
+          </div>
+        )}
+
+        {saida === 'etiqueta' && (
+          <div className="mt-5">
+            <Rotulo>Modelo da etiqueta</Rotulo>
+            <div role="group" aria-label="Modelo da etiqueta" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-4">
+              {MODELOS_ETIQUETA.map((m) => {
+                const ativo = modeloEtiqueta === m.id
+                const exemplo = { ...(selecionados[0] || EXEMPLO) }
+                return (
+                  <button key={m.id} type="button" onClick={() => trocarModeloEtiqueta(m.id)} disabled={!!ocupado} aria-pressed={ativo}
+                    className={`min-w-0 rounded-xl border p-1.5 text-left disabled:opacity-50 ${ativo ? 'border-navy bg-navy/[0.045] shadow-[inset_0_0_0_1px_var(--color-navy)]' : 'border-ink-soft/20 bg-white hover:border-ink-soft/45'}`}>
+                    <span className="block overflow-hidden rounded-md border border-ink-soft/10 bg-white">
+                      {m.id === 'classica' ? (
+                        <Escalado largura={252} altura={134}><div style={{ width: 252, height: 134, padding: 3 }}><Etiqueta produto={exemplo} w={246} h={128} /></div></Escalado>
+                      ) : (
+                        <Escalado largura={378} altura={189}><EtiquetaGondola produto={exemplo} variante={m.id} w={378} /></Escalado>
+                      )}
+                    </span>
+                    <span className="mt-1.5 block truncate px-0.5 text-xs font-semibold text-ink">{m.nome}</span>
+                    <span className="block min-h-[2.2em] px-0.5 text-[11px] leading-snug text-ink-soft line-clamp-2">{m.desc}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
@@ -303,7 +343,7 @@ export default function CentralArtes({ itens, titulo, encarte, loja, temaId, set
         )}
         <p className="mt-3 text-xs text-ink-soft">
           {impressao
-            ? `${ehCartaz && ctrlCartaz?.onAbrir ? 'Toque num cartaz para mudar o preço, o texto ou o tamanho de cada parte. ' : ''}${ehCartaz ? `O PDF sai com 1 cartaz por folha ${tamanho} (${imp.desc}). Na impressora, escolha papel ${tamanho} ou "Ajustar à página".` : 'O PDF sai em folha A4 com linhas pontilhadas para recortar.'} A validade dos produtos não aparece, só o período da campanha.`
+            ? `${ehCartaz && ctrlCartaz?.onAbrir ? 'Toque num cartaz para mudar o preço, o texto ou o tamanho de cada parte. ' : ''}${ehCartaz ? `O PDF sai com 1 cartaz por folha ${tamanho} (${imp.desc}). Na impressora, escolha papel ${tamanho} ou "Ajustar à página".` : etiqueta100 ? `O PDF sai em folha A4 com 8 etiquetas de 100 x 50 mm (2 colunas x 4 linhas) e linhas pontilhadas para recortar. Imprima em tamanho real (100%), sem "Ajustar à página".${modeloEtiqueta === 'termica' ? ' A Térmica sai só em preto, para impressora térmica (ex.: Elgin L42 Pro).' : ''} O QR abre o jornal de ofertas do seu mercado.` : 'O PDF sai em folha A4 com linhas pontilhadas para recortar.'} A validade dos produtos não aparece, só o período da campanha.`
             : `As artes saem no tamanho certo (${dim.largura} × ${dim.altura} px). No celular, use Compartilhar para mandar direto no WhatsApp ou Instagram.`}
         </p>
       </Secao>
